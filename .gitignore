@@ -1,0 +1,46 @@
+# 런타임 비밀. example 만 커밋한다.
+*.env
+!*.env.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# 실제 시크릿 매니페스트. *.example.yaml 은 허용.
+**/*secret.yaml
+!**/*secret.example.yaml
+
+# 이관 중 만든 덤프와 데이터베이스 파일
+*.dump
+*.sql
+*.sql.gz
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+post-covers.tgz
+chatbot.tgz
+mkblog-media/
+
+# kubeconfig. admin.conf 에는 클러스터 CA 와 클라이언트 키가 들어 있다.
+kubeconfig
+*.kubeconfig
+admin.conf
+**/admin.conf
+.kube/
+
+# 개인 키와 인증서
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+# 가이드에서 로컬에만 두는 환경 파일
+django.env
+msa.env
+*.env.server
+*.env.local

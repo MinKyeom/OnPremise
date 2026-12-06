@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: django-blog
+  namespace: django-blog
+  labels:
+    app: django-blog
+spec:
+  replicas: 1
+  # SQLite 는 프로세스 하나가 연다. 롤링 업데이트로 파드가 겹치면 데이터베이스가 잠긴다.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: django-blog
+  template:
+    metadata:
+      labels:
+        app: django-blog
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/minkyeom/django_blog/miky-blog:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: django-env
+          env:
+            - name: DJANGO_SETTINGS_MODULE
+              value: config.settings.server
+            - name: DATABASE_PATH
+              value: /data/project/mkblog-db.sqlite3
+            - name: MEDIA_ROOT
+              value: /data/project/mkblog-media
+            - name: DATA_DIR
+              value: /data/project
+            - name: COLLECT_STATIC
+              value: "true"
+            - name: IMAGE_REVISION
+              value: "onprem"
+          volumeMounts:
+            - name: data
+              mountPath: /data/project
+            - name: static
+              mountPath: /app/staticfiles
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          startupProbe:
+            httpGet:
+              path: /health/
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+        - name: nginx
+          image: nginx:1.27-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: static
+              mountPath: /app/staticfiles
+              readOnly: true
+            - name: data
+              mountPath: /data/project
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: django-data
+        - name: static
+          emptyDir: {}
+        - name: nginx-conf
+          configMap:
+            name: django-nginx

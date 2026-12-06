@@ -1,0 +1,507 @@
+# 이미지 태그는 GHCR 에 올라가 있는 커밋 SHA 로 바꾼다.
+# Compose 서비스 이름과 포트를 그대로 썼다. 프론트의 NEXT_PUBLIC_* 는 이미지 빌드에 이미 들어 있다.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: post-covers
+  namespace: msa-blog
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chatbot-data
+  namespace: msa-blog
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+        - name: auth
+          image: ghcr.io/minkyeom/msa-standard-template/auth:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: JAVA_OPTS
+              value: "-Xms128m -Xmx352m"
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: msa-kafka:9092
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://db-auth:5432/mk_auth
+            - name: SPRING_DATASOURCE_USERNAME
+              value: postgres
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: msa-env
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: 8084
+            periodSeconds: 15
+          startupProbe:
+            tcpSocket:
+              port: 8084
+            periodSeconds: 10
+            failureThreshold: 18
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 448Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: msa-blog
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - port: 8084
+      targetPort: 8084
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user
+          image: ghcr.io/minkyeom/msa-standard-template/user:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: JAVA_OPTS
+              value: "-Xms128m -Xmx352m"
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: msa-kafka:9092
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://db-user:5432/mk_user
+            - name: SPRING_DATASOURCE_USERNAME
+              value: postgres
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: msa-env
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: 8081
+            periodSeconds: 20
+          startupProbe:
+            tcpSocket:
+              port: 8081
+            periodSeconds: 10
+            failureThreshold: 24
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 448Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: msa-blog
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: post-service
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: post-service
+  template:
+    metadata:
+      labels:
+        app: post-service
+    spec:
+      containers:
+        - name: post
+          image: ghcr.io/minkyeom/msa-standard-template/post:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: JAVA_OPTS
+              value: "-Xms128m -Xmx400m"
+            - name: SPRING_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: msa-kafka:9092
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://db-post:5432/mk_post
+            - name: SPRING_DATASOURCE_USERNAME
+              value: postgres
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: msa-env
+                  key: POSTGRES_PASSWORD
+            - name: USER_SERVICE_URL
+              value: http://user-service:8081
+          volumeMounts:
+            - name: covers
+              mountPath: /app/data/post-covers
+          readinessProbe:
+            tcpSocket:
+              port: 8082
+            periodSeconds: 20
+          startupProbe:
+            tcpSocket:
+              port: 8082
+            periodSeconds: 10
+            failureThreshold: 24
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              memory: 576Mi
+      volumes:
+        - name: covers
+          persistentVolumeClaim:
+            claimName: post-covers
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: post-service
+  namespace: msa-blog
+spec:
+  selector:
+    app: post-service
+  ports:
+    - port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mail-service
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mail-service
+  template:
+    metadata:
+      labels:
+        app: mail-service
+    spec:
+      containers:
+        - name: mail
+          image: ghcr.io/minkyeom/msa-standard-template/mail:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: JAVA_OPTS
+              value: "-Xms96m -Xmx192m"
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: msa-kafka:9092
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mail-service
+  namespace: msa-blog
+spec:
+  selector:
+    app: mail-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi-ai
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fastapi-ai
+  template:
+    metadata:
+      labels:
+        app: fastapi-ai
+    spec:
+      containers:
+        - name: ai
+          image: ghcr.io/minkyeom/msa-standard-template/ai:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: REDIS_HOST
+              value: redis
+            - name: REDIS_PORT
+              value: "6379"
+          volumeMounts:
+            - name: chatbot
+              mountPath: /app/data
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 192Mi
+      volumes:
+        - name: chatbot
+          persistentVolumeClaim:
+            claimName: chatbot-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fastapi-ai
+  namespace: msa-blog
+spec:
+  selector:
+    app: fastapi-ai
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-service
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: search-service
+  template:
+    metadata:
+      labels:
+        app: search-service
+    spec:
+      containers:
+        - name: search
+          image: ghcr.io/minkyeom/msa-standard-template/search:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8010
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: msa-kafka:9092
+            - name: POSTGRES_HOST
+              value: db-search
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_DB
+              value: mk_search
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: msa-env
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: 8010
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 320Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-service
+  namespace: msa-blog
+spec:
+  selector:
+    app: search-service
+  ports:
+    - port: 8010
+      targetPort: 8010
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: gateway
+          image: ghcr.io/minkyeom/msa-standard-template/gateway:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 8085
+          envFrom:
+            - secretRef:
+                name: msa-env
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: JAVA_OPTS
+              value: "-Xms128m -Xmx384m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            periodSeconds: 20
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            periodSeconds: 10
+            failureThreshold: 18
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 448Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: msa-blog
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8085
+      targetPort: 8085
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: msa-blog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/minkyeom/msa-standard-template/frontend:REPLACE_WITH_SHA
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GATEWAY_INTERNAL_URL
+              value: http://api-gateway:8085
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 160Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: msa-blog
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000

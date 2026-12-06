@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: django-blog
+  namespace: django-blog
+spec:
+  type: ClusterIP
+  selector:
+    app: django-blog
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

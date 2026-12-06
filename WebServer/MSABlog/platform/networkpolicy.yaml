@@ -1,0 +1,16 @@
+# Postgres, Redis, Kafka 는 같은 네임스페이스 파드만 접근한다.
+# Ingress 와 cloudflared 는 앱 Service 로만 들어오므로 데이터 포트가 밖으로 열리지 않는다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: data-from-namespace
+  namespace: msa-blog
+spec:
+  podSelector:
+    matchLabels:
+      tier: data
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
