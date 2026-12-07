@@ -1,35 +1,15 @@
 # MSA Blog
 
-Lightsail Compose(`COMPOSE_PROFILES=edge`, 메모리 한도 합계 약 4GB)를 같은 서비스 경계로 옮긴다. 호스트 Nginx 와 Let's Encrypt 마운트는 쓰지 않는다. 경로 분기는 `apps/ingress.yaml` 이 담당하고 TLS 는 Cloudflare Tunnel 이 담당한다.
+`minkowskim.com` 워크로드다. 이 폴더에 [MSA-Standard-Template](https://github.com/MinKyeom/MSA-Standard-Template) 루트를 넣으면 아래 경로가 생기고, `main` 푸시 때 `.github/workflows/msa-blog.yml` 이 서비스 이미지를 만들어 배포한다.
 
-| 항목 | 운영 값 |
-| --- | --- |
-| 저장소 | https://github.com/MinKyeom/MSA-Standard-Template |
-| 이미지 | `ghcr.io/minkyeom/msa-standard-template/<서비스>:<커밋 SHA>` |
-| 도메인 | `minkowskim.com`, `www.minkowskim.com` |
-| 유지 | `dev.minkowskim.com`, `observe.minkowskim.com` 은 이번 컷오버에서 제외 |
-| DB | `db-auth` mk_auth, `db-user` mk_user, `db-post` mk_post, `db-search` mk_search (pgvector) |
-| 파일 | `post-covers`, 챗봇 데이터 PVC |
-
-Kafka UI, autoheal, node-exporter, 내장 reverse-proxy, Fluent Bit 은 넣지 않았다. 로그를 원격 Loki 로 보내는 구성은 컷오버가 안정된 뒤에 별도로 붙인다.
-
-적용 순서:
-
-```bash
-# 1. 시크릿. msa.env 는 Lightsail .env 에서 만들고 git 에 넣지 않는다.
-kubectl create namespace msa-blog --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n msa-blog create secret generic msa-env --from-env-file=msa.env
-
-# 2. 데이터 계층만. 앱보다 먼저 기동하고 덤프를 복원한다.
-kubectl apply -k platform
-kubectl -n msa-blog rollout status deployment/db-auth
-kubectl -n msa-blog rollout status deployment/db-user
-kubectl -n msa-blog rollout status deployment/db-post
-kubectl -n msa-blog rollout status deployment/db-search
-
-# 3. SHA 를 치환한 뒤에 앱
-#    sed -i "s/REPLACE_WITH_SHA/${SHA}/g" apps/workloads.yaml
-kubectl apply -k apps
+```text
+WebServer/MSABlog/backend/gateway-service/Dockerfile
+WebServer/MSABlog/frontend/nextjs-app/Dockerfile
+WebServer/MSABlog/k8s/
 ```
 
-GHCR 가 private 이면 `django-blog` 와 같이 `imagePullSecrets` 가 필요하다. 자세한 덤프·복원·롤백은 [../../docs/GUIDE.md](../../docs/GUIDE.md)에 있다.
+`k8s/platform` 은 Postgres, Redis, Kafka 다. `k8s/apps` 는 애플리케이션과 Ingress 다. 호스트 Nginx 이미지는 빌드하지 않는다. `dev.minkowskim.com` 과 `observe.minkowskim.com` 은 이 워크플로에 없다.
+
+이미지 이름은 `ghcr.io/minkyeom/onpremise/msa-<서비스>` 이고 태그는 커밋 SHA 다. `k8s/` 만 바꾸면 마지막 `latest` 를 다시 적용하고 이미지는 빌드하지 않는다.
+
+런타임 값은 클러스터 Secret `msa-env` 에만 둔다. 예시 키는 `k8s/secret.example.yaml` 이다. 덤프 복원 순서는 [../../docs/GUIDE.md](../../docs/GUIDE.md) 에 있다.

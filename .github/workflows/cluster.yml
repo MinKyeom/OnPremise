@@ -1,0 +1,33 @@
+name: Cluster
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cluster/**"
+      - ".github/workflows/cluster.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: onpremise-cluster
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, onpremise]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 플랫폼 적용
+        run: bash cluster/install-platform.sh
+
+      - name: cloudflared 적용
+        run: |
+          set -euo pipefail
+          if kubectl -n cloudflare get secret tunnel-token >/dev/null 2>&1; then
+            kubectl apply -k cluster/cloudflared
+            kubectl -n cloudflare rollout status deployment/cloudflared --timeout=180s
+          else
+            echo "tunnel-token 시크릿이 없어 cloudflared 적용은 건너뜁니다."
+            echo "토큰 시크릿을 만든 뒤 이 워크플로를 다시 실행하세요."
+          fi

@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/minkyeom/django_blog/miky-blog:latest
+          image: ghcr.io/minkyeom/onpremise/django-blog:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

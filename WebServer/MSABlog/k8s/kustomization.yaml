@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - platform
+  - apps
+images:
+  - name: ghcr.io/minkyeom/onpremise/msa-gateway
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-auth
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-user
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-post
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-mail
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-ai
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-search
+    newTag: latest
+  - name: ghcr.io/minkyeom/onpremise/msa-frontend
+    newTag: latest

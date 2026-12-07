@@ -1,23 +1,14 @@
 # Django Blog
 
-Lightsail `docker-compose.server.yml` 의 `web` + `nginx` 를 한 파드로 옮긴다. TLS 는 Cloudflare 가 끝내고, 파드는 HTTP 만 받는다.
+`mikysdailylife.com` 워크로드다. 이 폴더에 [Django_Blog](https://github.com/MinKyeom/Django_Blog) 루트를 넣으면 `Django/docker/Dockerfile` 이 생기고, `main` 푸시 때 `.github/workflows/django-blog.yml` 이 이미지를 만들어 배포한다.
 
-| 항목 | 운영 값 |
-| --- | --- |
-| 저장소 | https://github.com/MinKyeom/Django_Blog |
-| 이미지 | `ghcr.io/minkyeom/django_blog/miky-blog` (`latest` 와 git SHA) |
-| 도메인 | `mikysdailylife.com`, `www.mikysdailylife.com` |
-| 데이터 | SQLite `/data/project/mkblog-db.sqlite3`, 미디어 `/data/project/mkblog-media` |
-| 헬스 | `GET /health/` |
-| 설정 | `DJANGO_SETTINGS_MODULE=config.settings.server` (`SECURE_PROXY_SSL_HEADER` 사용 중) |
-
-GHCR 패키지가 private 이면 네임스페이스에 `ghcr` imagePullSecret 을 만들고 Deployment 에 `imagePullSecrets` 를 추가한다.
-
-```bash
-kubectl -n django-blog create secret docker-registry ghcr \
-  --docker-server=ghcr.io \
-  --docker-username=MinKyeom \
-  --docker-password="$GHCR_TOKEN"
+```text
+WebServer/DjangoBlog/Django/docker/Dockerfile
+WebServer/DjangoBlog/k8s/
 ```
 
-데이터 이관과 컷오버 순서는 [../../docs/GUIDE.md](../../docs/GUIDE.md) 4단계와 5단계다. 이 워크스페이스의 `beforeaws/django/mkblog-db.sqlite3` 는 참고 복사본이다. 컷오버 시점의 파일은 Lightsail 에서 다시 받아야 한다.
+`k8s/` 는 배포 매니페스트다. 앱 소스를 복사할 때 이 디렉터리를 지우지 않는다.
+
+이미지는 `ghcr.io/minkyeom/onpremise/django-blog` 다. 런타임 값은 클러스터 Secret `django-env` 에만 둔다. 예시 키는 `k8s/secret.example.yaml` 이다.
+
+데이터 이관은 [../../docs/GUIDE.md](../../docs/GUIDE.md) 를 따른다. 첫 복원이 끝나기 전에는 빈 SQLite 로 파드가 올라가지 않게, 소스를 넣은 첫 푸시 전에 Secret 과 데이터 순서를 확인한다.

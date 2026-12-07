@@ -15,7 +15,7 @@
 | 런타임 | Gunicorn 1프로세스, 메모리 한도 384Mi + Nginx 64Mi | Java 5 + FastAPI 2 + Next.js + Gateway |
 | 데이터 | SQLite 1파일, 미디어 디렉터리 | Postgres 4개 (search 는 pgvector), 커버 이미지, 챗봇 파일 |
 | 휘발 | 없음 | Redis, Kafka(KRaft 1대). Compose 에도 볼륨이 없다 |
-| 이미지 | `ghcr.io/minkyeom/django_blog/miky-blog` | `ghcr.io/minkyeom/msa-standard-template/<이름>:<SHA>` |
+| 이미지 | `ghcr.io/minkyeom/onpremise/django-blog` | `ghcr.io/minkyeom/onpremise/msa-<서비스>` |
 | 배포 | GitHub Actions 가 GHCR 푸시 후 Lightsail 에 SSH | 같음. 서버에서는 빌드하지 않고 pull 만 한다 |
 | 진입 | 호스트 Nginx TLS → `127.0.0.1:8080` | Compose `reverse-proxy` 가 호스트 80/443 과 `/etc/letsencrypt` |
 
@@ -57,7 +57,7 @@
 | 외부 트래픽 | cloudflared → ingress-nginx ClusterIP | MetalLB, 호스트 80/443 | 공인 IP 와 포트포워딩이 없다. LAN VIP 는 터널 경로에서 쓰이지 않는다. |
 | TLS | Cloudflare 엣지 | cert-manager, 오리진 Let's Encrypt | 터널 구간은 Cloudflare 가 암호화한다. 오리진은 클러스터 내부 HTTP 다. 앱은 이미 `X-Forwarded-Proto` 를 본다. Django `server.py` 의 `SECURE_PROXY_SSL_HEADER`, Spring `forward-headers-strategy: native`. |
 | CSI | Rancher local-path | Longhorn, Rook-Ceph, NFS | 디스크가 노드에 하나뿐이면 복제 스토리지는 복제가 아니다. RAM 과 디스크만 더 쓴다. |
-| 배포 | 이 레포를 `kubectl apply -k` | 1일차 Argo CD | Git 이 원본이다. Argo CD 는 클러스터가 git 을 당겨 오므로 아웃바운드 전용 환경에 맞지만, 메모리 여유가 확인된 다음으로 미룬다. |
+| 배포 | 이 레포 GitHub Actions. 빌드는 호스티드 러너, `kubectl apply` 는 Mini PC self-hosted 러너 | Argo CD | 아웃바운드만 열려 있으므로 클라우드 러너가 API 로 들어오게 하지 않는다. 절차는 `docs/CICD.md` 다. |
 | 관측 | metrics-server, `kubectl logs` | Prometheus+Grafana+Loki 동시 설치 | `observe.minkowskim.com` 이 이미 있다. |
 
 트래픽은 이렇게 흐른다.
@@ -174,13 +174,13 @@ psql "host=127.0.0.1 port=5435 user=postgres dbname=mk_search" -c '\dt'
 
 ## 4. 3단계 — 이미지와 매니페스트
 
-앱 저장소의 Dockerfile 과 GitHub Actions 빌드는 유지한다. Mini PC 에서 Maven/npm 빌드를 하지 않는다. Lightsail 과 같은 GHCR 이미지를 가져온다.
+애플리케이션 소스는 이 레포 폴더에 두고, GitHub Actions 가 GHCR 로 빌드한다. Mini PC 에서는 Maven/npm 빌드를 하지 않는다. 배포 경로는 [CICD.md](CICD.md) 다.
 
-매니페스트 위치:
+소스와 매니페스트:
 
-- `WebServer/DjangoBlog` → 네임스페이스 `django-blog`
-- `WebServer/MSABlog/platform` → Postgres, Redis, Kafka
-- `WebServer/MSABlog/apps` → 애플리케이션과 Ingress
+- `WebServer/DjangoBlog/Django/` → 앱, `WebServer/DjangoBlog/k8s` → 네임스페이스 `django-blog`
+- `WebServer/MSABlog/backend`, `frontend` → 앱, `WebServer/MSABlog/k8s/platform` → Postgres, Redis, Kafka
+- `WebServer/MSABlog/k8s/apps` → 애플리케이션과 Ingress
 
 Django 는 SQLite 때문에 Deployment `strategy: Recreate` 다. Nginx 와 Gunicorn 은 한 파드에서 네트워크를 공유하고, 정적 파일은 emptyDir, sqlite 와 미디어는 PVC `django-data` 다.
 
@@ -188,7 +188,7 @@ MSA Ingress 는 기존 `nginx/templates/10-main.conf.template` 과 같이 `/`, `
 
 ### 4.1 이미지 풀 시크릿
 
-패키지가 public 이면 생략한다.
+배포 매니페스트는 `imagePullSecrets: ghcr` 를 이미 붙인다. 저장소 Secret `GHCR_PULL_TOKEN` 이 있으면 self-hosted 러너가 첫 배포 때 시크릿을 만든다. 토큰 없이 먼저 만들려면:
 
 ```bash
 kubectl create namespace django-blog --dry-run=client -o yaml | kubectl apply -f -
@@ -197,13 +197,6 @@ kubectl -n django-blog create secret docker-registry ghcr \
   --docker-server=ghcr.io --docker-username=MinKyeom --docker-password="$GHCR_TOKEN"
 kubectl -n msa-blog create secret docker-registry ghcr \
   --docker-server=ghcr.io --docker-username=MinKyeom --docker-password="$GHCR_TOKEN"
-```
-
-시크릿을 만들었다면 각 파드 스펙에 다음을 추가한다.
-
-```yaml
-imagePullSecrets:
-  - name: ghcr
 ```
 
 ### 4.2 Django 데이터 후 기동
@@ -220,13 +213,13 @@ Mini PC:
 
 ```bash
 # django.env 는 Lightsail .env.server 를 복사한 파일. git 에 넣지 않는다.
-kubectl apply -f WebServer/DjangoBlog/namespace.yaml
+kubectl apply -f WebServer/DjangoBlog/k8s/namespace.yaml
 kubectl -n django-blog create secret generic django-env --from-env-file=django.env
-kubectl apply -k WebServer/DjangoBlog
+kubectl apply -k WebServer/DjangoBlog/k8s
 
 # 빈 PVC 에 파일을 넣을 때는 앱을 잠시 내린다.
 kubectl -n django-blog scale deployment/django-blog --replicas=0
-kubectl apply -f WebServer/DjangoBlog/data-loader.yaml
+kubectl apply -f WebServer/DjangoBlog/k8s/data-loader.yaml
 kubectl -n django-blog wait --for=condition=Ready pod/django-data-loader --timeout=60s
 kubectl -n django-blog exec django-data-loader -- mkdir -p /data/project/mkblog-media
 kubectl -n django-blog cp ./mkblog-db.sqlite3 django-data-loader:/data/project/mkblog-db.sqlite3
@@ -261,11 +254,11 @@ tar -C data -czf post-covers.tgz post-covers
 tar -C data -czf chatbot.tgz chatbot
 ```
 
-Mini PC 에서는 앱보다 데이터 계층을 먼저 띄운다. `apps/workloads.yaml` 의 `REPLACE_WITH_SHA` 는 GHCR 에 있는 운영 태그와 같게 고친다. `latest` 가 아닐 수 있다. Actions 로그의 `IMAGE_TAG` 가 커밋 SHA 다.
+Mini PC 에서는 앱보다 데이터 계층을 먼저 띄운다. 이미지 태그는 CI 가 커밋 SHA 로 맞춘다. 수동 적용은 `k8s/kustomization.yaml` 의 `newTag` 를 그 SHA 로 바꾼 뒤 apply 한다.
 
 ```bash
 kubectl -n msa-blog create secret generic msa-env --from-env-file=msa.env
-kubectl apply -k WebServer/MSABlog/platform
+kubectl apply -k WebServer/MSABlog/k8s/platform
 kubectl -n msa-blog rollout status deployment/db-auth
 kubectl -n msa-blog rollout status deployment/db-user
 kubectl -n msa-blog rollout status deployment/db-post
@@ -282,7 +275,7 @@ kubectl -n msa-blog exec deploy/db-auth -- pg_restore -U postgres -d mk_auth --c
 
 user, post, search 도 같은 방식이다. search 이미지는 `pgvector/pgvector:pg15` 라 확장 복원이 가능하다. `--clean` 은 대상 DB 안 객체만 지운다. Lightsail 원본은 건드리지 않는다.
 
-커버와 챗봇 파일은 앱 PVC 가 `kubectl apply -k WebServer/MSABlog/apps` 로 만들어진 뒤에, 해당 파드로 `kubectl cp` 한다. 순서가 꼬이면 빈 디렉터리 위에 앱이 먼저 기동할 수 있으니, 파일 복사 후 `kubectl -n msa-blog rollout restart deployment/post-service deployment/fastapi-ai` 한다.
+커버와 챗봇 파일은 앱 PVC 가 `kubectl apply -k WebServer/MSABlog/k8s` 로 만들어진 뒤에, 해당 파드로 `kubectl cp` 한다. 순서가 꼬이면 빈 디렉터리 위에 앱이 먼저 기동할 수 있으니, 파일 복사 후 `kubectl -n msa-blog rollout restart deployment/post-service deployment/fastapi-ai` 한다.
 
 Verification:
 
@@ -295,11 +288,11 @@ Verification:
 
 ### 4.4 Git 과의 관계
 
-- `Django_Blog`, `MSA-Standard-Template` : 이미지 빌드와 GHCR 푸시만 남긴다.
-- `OnPremise` : 어떤 SHA 를 클러스터에 올릴지. 태그 변경은 이 레포 커밋이다.
-- 클라우드 러너는 Mini PC API 에 도달하지 못한다. 인바운드를 열지 않는다.
-- 1차 운영은 Mini PC 에서 `kubectl apply -k`.
-- 여유가 생기면 Argo CD 가 이 레포를 당기게 하거나, Mini PC 에 self-hosted runner 를 붙여 `workflow_dispatch` 로만 apply 한다. push 마다 자동 배포는 컷오버 전에 켜지 않는다.
+- 서버 플랫폼은 `cluster/` 를 푸시하면 Mini PC 러너가 적용한다. `kubeadm init` 은 워크플로에 넣지 않는다.
+- Django 소스는 `WebServer/DjangoBlog/` 에, MSA 소스는 `WebServer/MSABlog/` 에 둔다. 해당 폴더 푸시가 빌드와 배포다.
+- 기존 두 저장소의 Lightsail SSH 배포는 컷오버 전에 수동 실행으로 바꾼다. 새 워크플로와 동시에 운영 서버를 덮어쓰면 안 된다.
+- 클라우드 러너는 이미지를 GHCR 까지 푸시한다. `kubectl` 은 Mini PC self-hosted 러너만 실행한다.
+- 앱 Secret 과 터널 토큰은 클러스터에만 둔다.
 
 ## 5. 플랫폼 터널
 

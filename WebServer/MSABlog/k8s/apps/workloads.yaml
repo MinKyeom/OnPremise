@@ -41,7 +41,7 @@ spec:
     spec:
       containers:
         - name: auth
-          image: ghcr.io/minkyeom/msa-standard-template/auth:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-auth:latest
           ports:
             - containerPort: 8084
           envFrom:
@@ -110,7 +110,7 @@ spec:
     spec:
       containers:
         - name: user
-          image: ghcr.io/minkyeom/msa-standard-template/user:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-user:latest
           ports:
             - containerPort: 8081
           envFrom:
@@ -177,7 +177,7 @@ spec:
     spec:
       containers:
         - name: post
-          image: ghcr.io/minkyeom/msa-standard-template/post:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-post:latest
           ports:
             - containerPort: 8082
           envFrom:
@@ -255,7 +255,7 @@ spec:
     spec:
       containers:
         - name: mail
-          image: ghcr.io/minkyeom/msa-standard-template/mail:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-mail:latest
           ports:
             - containerPort: 8083
           envFrom:
@@ -302,7 +302,7 @@ spec:
     spec:
       containers:
         - name: ai
-          image: ghcr.io/minkyeom/msa-standard-template/ai:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-ai:latest
           ports:
             - containerPort: 8000
           envFrom:
@@ -359,7 +359,7 @@ spec:
     spec:
       containers:
         - name: search
-          image: ghcr.io/minkyeom/msa-standard-template/search:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-search:latest
           ports:
             - containerPort: 8010
           envFrom:
@@ -420,7 +420,7 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: ghcr.io/minkyeom/msa-standard-template/gateway:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-gateway:latest
           ports:
             - containerPort: 8085
           envFrom:
@@ -478,7 +478,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ghcr.io/minkyeom/msa-standard-template/frontend:REPLACE_WITH_SHA
+          image: ghcr.io/minkyeom/onpremise/msa-frontend:latest
           ports:
             - containerPort: 3000
           env:

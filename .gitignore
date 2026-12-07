@@ -44,3 +44,10 @@ django.env
 msa.env
 *.env.server
 *.env.local
+
+# 앱 소스를 폴더에 넣을 때 따라오는 빌드 산출물과 중첩 git
+WebServer/*/.git
+**/node_modules/
+**/target/
+**/__pycache__/
+**/.venv/
