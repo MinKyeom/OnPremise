@@ -23,7 +23,7 @@ spec:
           image: ghcr.io/minkyeom/onpremise/django-blog:latest
           imagePullPolicy: IfNotPresent
           ports:
-            - name: http
+            - name: app
               containerPort: 8000
           envFrom:
             - secretRef:
@@ -49,14 +49,20 @@ spec:
           readinessProbe:
             httpGet:
               path: /health/
-              port: http
+              port: app
+              httpHeaders:
+                - name: Host
+                  value: 127.0.0.1
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 6
           startupProbe:
             httpGet:
               path: /health/
-              port: http
+              port: app
+              httpHeaders:
+                - name: Host
+                  value: 127.0.0.1
             periodSeconds: 5
             failureThreshold: 24
           resources:
@@ -86,6 +92,9 @@ spec:
             httpGet:
               path: /health/
               port: http
+              httpHeaders:
+                - name: Host
+                  value: 127.0.0.1
             periodSeconds: 10
           resources:
             requests:

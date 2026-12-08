@@ -25,9 +25,16 @@ ip -4 route
 
 echo "==> 스왑 끄기"
 sudo swapoff -a
-sudo sed -i.bak '/[[:space:]]swap[[:space:]]/s/^/#/' /etc/fstab
-if findmnt -t swap >/dev/null; then
-  echo "스왑이 아직 마운트되어 있습니다." >&2
+# Ubuntu 26의 findmnt -t swap 은 스왑이 꺼져 있어도 종료 코드 0을 반환한다.
+# 재부팅 때 다시 켜지지 않도록 fstab 항목을 주석 처리하고 systemd 스왑 유닛을 끈다.
+sudo sed -i.bak '/^[^#].*[[:space:]]swap[[:space:]]/s/^/#/' /etc/fstab
+while read -r unit _; do
+  [[ -z "${unit}" || "${unit}" == UNIT ]] && continue
+  sudo systemctl disable --now "${unit}" >/dev/null 2>&1 || true
+done < <(systemctl list-units --type=swap --all --no-legend --no-pager)
+if [[ -n "$(swapon --show --noheadings)" ]]; then
+  echo "스왑이 아직 켜져 있습니다." >&2
+  swapon --show >&2
   exit 1
 fi
 

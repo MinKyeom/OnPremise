@@ -17,6 +17,10 @@ METRICS_SERVER_VERSION="${METRICS_SERVER_VERSION:-v0.8.0}"
 echo "==> Calico ${CALICO_VERSION}"
 kubectl apply -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml"
 
+echo "==> 단일 노드 스케줄링"
+# Ingress와 local-path는 control-plane taint를 허용하지 않는다. 노드가 하나면 설치 대기 전에 제거한다.
+kubectl taint nodes --all node-role.kubernetes.io/control-plane:NoSchedule- || true
+
 echo "==> local-path-provisioner ${LOCAL_PATH_VERSION}"
 kubectl apply -f "https://raw.githubusercontent.com/rancher/local-path-provisioner/${LOCAL_PATH_VERSION}/deploy/local-path-storage.yaml"
 kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
@@ -36,9 +40,6 @@ kubectl apply -f "https://github.com/kubernetes-sigs/metrics-server/releases/dow
 # kubeadm 이 만든 kubelet 인증서는 노드 IP SAN 이 없어 metrics-server 가 거부한다.
 kubectl -n kube-system patch deployment metrics-server --type='json' \
   -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-
-echo "==> 단일 노드 스케줄링"
-kubectl taint nodes --all node-role.kubernetes.io/control-plane:NoSchedule- || true
 
 echo
 echo "Verification:"

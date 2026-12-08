@@ -1,0 +1,41 @@
+# Environment files
+.env
+.env.local
+.env.server
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Django
+*.log
+Blog/staticfiles/
+Blog/db.sqlite3
+
+# Data (keep local, do not commit)
+mkblog-db.sqlite3
+mkblog-media/
+media/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets
+django.pem
+*.pem
+Blog/Blog.env
+
+# Server artifacts
+.bash_history
+.viminfo
+.bashrc
+.profile
+
+# Docker
+.docker/

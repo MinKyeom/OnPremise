@@ -1,0 +1,137 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="{% static 'css/update_detail.css' %}">
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}"  type="image/x-icon">
+    <link rel="icon" href="{% static 'img/favicon.ico' %}"  type="image/x-icon">
+    <!-- 플랙서블 박스 아래 2줄 추가 후 작동되었다 -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0,minimum-scale=1,maximum-scale=1,user-scalable=no">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playball&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap');
+    </style>
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}">
+</head>
+<body>
+    <!-- 내가 제작한 헤더 -->
+    <header>
+        <!-- 메뉴 드롭 다운 -->
+        <label>
+            <input id="check" type="checkbox" style="display:none;">
+            <!-- 드롭 다운 메뉴 시작 포인트 제작 시작 -->
+            <div id="menu">
+                <!--드롭 다운 메뉴 닫는 버튼-->
+                <div id="menu_close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" class="bi bi-x-lg" viewBox="0 0 16 16">
+                        <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/>
+                    </svg>
+                </div>
+
+                <!-- 드롭 다운 메뉴 여는 버튼 -->
+                <div id="menu_open">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+                    </svg>
+                </div>
+
+                <!--드롭 다운 메뉴판 -->
+                <div id="menu_board">
+                    <ul>
+                        <div id="in_menu">
+                            <div id="menu_list"><strong>MENU</strong></div>
+                        </div>
+
+                        <li>
+                            <a href="http://mikysdailylife.com/">Home</a>
+                        </li>
+
+                        <li>
+                            <a href="http://mikysdailylife.com/posts/">Simple_Problem Solving</a>
+                        </li>
+
+                        <li>
+                            <a href="http://mikysdailylife.com/codereview">Problem Solving</a>
+                        </li>
+
+                        <li>
+                            <a href="http://mikysdailylife.com/itdiary/">IT_Diary</a>
+                        </li>
+
+                        <li>
+                            <a href="http://mikysdailylife.com/update/">Update_note</a>
+                        </li>
+
+                        <li>
+                            <a href="https://github.com/minkyeom">GitHub</a>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+        </label>
+        <div id="title_box">
+            <div id="post_title">
+                <p id="playball-regular">{{ lists.title }}</p>
+            </div>
+        </div>
+        <!-- 검색 하는 부분 제거 -->
+        <!-- login 메뉴판 제작 가려지기 편하게-->
+        <div id="login_check">
+            <a  href="http://mikysdailylife.com/users/login/">
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" fill="currentColor" class="bi bi-person" viewBox="0 0 16 16">
+                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
+                </svg>
+            </a>
+        </div>
+    </header>
+    <!-- ----------------------------헤더 부분 끝------------------------ -->
+
+    <video src="{% static 'video/river.mp4' %}" muted autoplay loop>
+    </video>
+
+    <!-- main 영영 시작 -->
+    <main>
+        <div id="post_content">
+            <pre><strong>{{ lists.content|linebreaksbr}}</strong></pre>
+        </div>
+
+    </main>
+
+    <!-- 메인 영역 끝 -->
+
+
+
+    <!--
+    <div id="post-detail">
+        <p id="kalam-regular" style="font-size:16px;"><strong>{{ post.content|linebreaksbr}}</strong></p>
+        <ul class="comments">
+            {% for comment in post.comment_set.all %}
+                <li class="comment">{{ comment.content }}</li>
+            {% empty %}
+                <li class="comment-empty" 아직 댓글이 없습니다</li>
+            {% endfor %}
+        </ul>
+        <form method="POST">
+            {% csrf_token %}
+            <textarea placeholder="If you have any questions or comments, please feel free to let me know." name="comment"></textarea>
+            <button type="submit" class="btn btn-primary">댓글 작성</button>
+        </form>
+    </div>
+    -->
+    <!-- 글 수정 및 삭제 구성 10_23-->
+
+    <!--
+    클릭시 데이터 전달 후 해당 페이지 삭제 및 수정 작업을 admin을 거치지 않고 바로 할 수 있게 하는 방법 생각해보기
+    -->
+
+    <!--
+    <div style="float: right;">
+        <a href="../../users/login" ><button class="btn btn-primary" >수정</button> </a>
+        <a href="../../users/login" ><button class="btn btn-primary" >삭제</button> </a>
+    </div>
+    -->
+</body>
+</html>

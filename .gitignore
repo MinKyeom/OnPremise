@@ -5,10 +5,18 @@
 **/.env.*
 !**/.env.example
 !**/.env.*.example
+**/Blog.env
 
-# 실제 시크릿 매니페스트. *.example.yaml 은 허용.
+# 실제 시크릿 매니페스트. *.example.yaml / *.example.yml 은 허용.
+# *secret.yaml 은 secrets.yaml 을 잡지 못하므로 secrets.* 도 명시한다.
 **/*secret.yaml
+**/*secret.yml
+**/secrets.yaml
+**/secrets.yml
 !**/*secret.example.yaml
+!**/*secret.example.yml
+!**/secrets.example.yaml
+!**/secrets.example.yml
 
 # 이관 중 만든 덤프와 데이터베이스 파일
 *.dump
@@ -28,16 +36,41 @@ admin.conf
 **/admin.conf
 .kube/
 
-# 개인 키와 인증서
+# 개인 키와 인증서 / 키스토어
 *.pem
 *.key
 *.p12
 *.pfx
 *.crt
+*.cer
+*.der
+*.jks
+*.keystore
 id_rsa
 id_rsa.*
 id_ed25519
 id_ed25519.*
+**/django.pem
+
+# 클라우드·터널·레지스트리 자격증명
+.aws/
+**/credentials
+**/credentials.json
+**/*-credentials.json
+**/*credentials.json
+.cloudflared/
+**/cert.json
+**/.docker/config.json
+**/service-account*.json
+**/*serviceaccount*.json
+
+# 셸/에디터 히스토리에 토큰·비밀번호가 남을 수 있다.
+.bash_history
+**/.bash_history
+.viminfo
+**/.viminfo
+.zsh_history
+**/.zsh_history
 
 # 가이드에서 로컬에만 두는 환경 파일
 django.env

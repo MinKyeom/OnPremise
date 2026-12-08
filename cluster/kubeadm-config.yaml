@@ -8,19 +8,19 @@
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
 localAPIEndpoint:
-  advertiseAddress: "192.168.0.10"
+  advertiseAddress: "192.168.10.4"
   bindPort: 6443
 nodeRegistration:
   criSocket: unix:///run/containerd/containerd.sock
   kubeletExtraArgs:
     - name: node-ip
-      value: "192.168.0.10"
+      value: "192.168.10.4"
 ---
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
 # 2026-12-03 기준 업스트림 안정 버전. 패치만 더 높으면 kubernetesVersion 을 맞춘다.
-kubernetesVersion: v1.37.1
-controlPlaneEndpoint: "192.168.0.10:6443"
+kubernetesVersion: v1.37.3
+controlPlaneEndpoint: "192.168.10.4:6443"
 networking:
   podSubnet: 10.244.0.0/16
   serviceSubnet: 10.96.0.0/12
