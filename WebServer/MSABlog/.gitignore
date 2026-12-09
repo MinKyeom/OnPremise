@@ -1,0 +1,110 @@
+# ============================================================
+# 오픈소스 / Fork: 실행에 불필요·로컬·비밀·산출물은 push 되지 않게
+# 커밋 유지: *.example, 소스, Dockerfile, compose, 문서
+# ============================================================
+
+# ----- 환경 변수·키 (예시 파일 *.example 만 저장소에 둠) -----
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+.env.build
+.env.deploy.tmp
+*.pem
+*.pem.pub
+*.p12
+*.pfx
+
+nginx/.env.nginx
+
+# ----- Docker Compose 로컬 전용(공식 관례: 덮어쓰기만) -----
+docker-compose.override.yml
+
+# ----- 운영·로컬 데이터( DB 볼륨, 업로드 등 ) — 저장소 루트만 (src/data 등 소스 JSON 은 커밋) -----
+/data/
+
+# ----- 로그·임시 -----
+*.log
+tmp/
+temp/
+*.tmp
+*.temp
+*.pid
+*.seed
+*.pid.lock
+
+# ----- OS -----
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# ----- IDE / 에디터(실행과 무관) -----
+.idea/
+*.iml
+.vscode/
+.cursor/
+
+# ----- Java / Maven -----
+**/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+*.ear
+hs_err_pid*
+*.hprof
+
+# ----- Node / Next.js -----
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# ----- Nginx 렌더 결과·레거시 단일 파일(개인 도메인 등) -----
+nginx/msa-project.rendered.conf
+nginx/msa-project
+# 로컬 TLS 실험(저장소에 키·인증서 커밋 금지)
+nginx/certs/
+nginx/*.crt
+nginx/*.key
+!nginx/.env.nginx.example
+
+# ----- 로컬 전용 메모(앱 스토어·개인 앱 정책 등, 저장소에 올리지 않음) -----
+docs/local/
+
+# ----- 기타 -----
+*.orig
+*.bak
+
+# Mini PC 이관 산출물 (루트 .gitignore 와 이중 방어)
+migrate-data/
+*.dump
+post-covers.tgz
+chatbot.tgz
+msa.env

@@ -14,6 +14,8 @@ AWS Lightsail 에서 운영 중인 웹 서버를 개인 Mini PC 로 옮기기 �
 
 앱 소스는 각 폴더의 `k8s/` 옆에 둔다. Django는 `WebServer/DjangoBlog/Django/docker/Dockerfile`, MSA는 `WebServer/MSABlog/backend/...` 와 `frontend/nextjs-app` 이 있는 형태다.
 
+MSA 이관 메모: 소스는 `beforeMSA`, DB 덤프·커버는 `migrate-data/`(git 무시)·시크릿은 루트 `msa.env`(git 무시). 복원은 `scripts/msa-restore-data.sh` 와 `docs/GUIDE.md` 4.3.
+
 원본 저장소:
 
 - https://github.com/MinKyeom/Django_Blog

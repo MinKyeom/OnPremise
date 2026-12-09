@@ -6,6 +6,17 @@
 !**/.env.example
 !**/.env.*.example
 **/Blog.env
+**/ENV_VARS
+**/ENV_VARS.*
+
+# 채워야 하는 시크릿 템플릿(실값 유입 방지). example 은 허용.
+*.fillme
+**/*.fillme
+**/*.pem.fillme
+**/server.env.fillme
+**/SSH_PRIVATE_KEY*
+**/docs/templates/github-secrets.txt
+**/docs/templates/server.env.fillme
 
 # 실제 시크릿 매니페스트. *.example.yaml / *.example.yml 은 허용.
 # *secret.yaml 은 secrets.yaml 을 잡지 못하므로 secrets.* 도 명시한다.
@@ -25,9 +36,19 @@
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+*.db
 post-covers.tgz
 chatbot.tgz
 mkblog-media/
+**/migrate-data/
+**/post-covers/
+**/chatbot/user.db
+**/data/auth_db/
+**/data/user_db/
+**/data/post_db/
+**/data/search_db/
+**/data/post-covers/
+**/data/chatbot/
 
 # kubeconfig. admin.conf 에는 클러스터 CA 와 클라이언트 키가 들어 있다.
 kubeconfig
@@ -51,6 +72,7 @@ id_rsa.*
 id_ed25519
 id_ed25519.*
 **/django.pem
+**/msa_project_key.pem
 
 # 클라우드·터널·레지스트리 자격증명
 .aws/
@@ -63,6 +85,9 @@ id_ed25519.*
 **/.docker/config.json
 **/service-account*.json
 **/*serviceaccount*.json
+**/ghcr-pull-token*
+**/.npmrc
+**/.netrc
 
 # 셸/에디터 히스토리에 토큰·비밀번호가 남을 수 있다.
 .bash_history
@@ -71,16 +96,48 @@ id_ed25519.*
 **/.viminfo
 .zsh_history
 **/.zsh_history
+.sudo_as_admin_successful
+**/.sudo_as_admin_successful
+.lesshst
+**/.lesshst
 
 # 가이드에서 로컬에만 두는 환경 파일
 django.env
 msa.env
 *.env.server
 *.env.local
+**/.pgpass_pw
+**/.pgpass
+**/secrets.txt
+**/*secrets.txt
+
+# OS / IDE 잡파일
+.DS_Store
+**/.DS_Store
+**/Thumbs.db
+.idea/
+.vscode/
+.cursor/
 
 # 앱 소스를 폴더에 넣을 때 따라오는 빌드 산출물과 중첩 git
 WebServer/*/.git
+WebServer/**/.git
 **/node_modules/
 **/target/
 **/__pycache__/
 **/.venv/
+**/.next/
+**/dist/
+**/out/
+**/build/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+*.hprof
+demo_video.gif
+**/*.mov
+**/*.mp4
+**/coverage/
+**/.turbo/
+**/.cache/
