@@ -7,9 +7,13 @@ metadata:
     app: django-blog
 spec:
   replicas: 1
-  # SQLite 는 프로세스 하나가 연다. 롤링 업데이트로 파드가 겹치면 데이터베이스가 잠긴다.
+  # 평소에는 1개. 배포 중에만 새 파드를 먼저 띄우고, 준비되면 기존 파드를 내린다.
+  # 노드가 하나라 SQLite 볼륨을 두 파드가 같이 마운트할 수 있다. 기동 시 WAL 로 둔다.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: django-blog
@@ -18,6 +22,7 @@ spec:
       labels:
         app: django-blog
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: web
           image: ghcr.io/minkyeom/onpremise/django-blog:latest
@@ -46,6 +51,10 @@ spec:
               mountPath: /data/project
             - name: static
               mountPath: /app/staticfiles
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             httpGet:
               path: /health/
@@ -88,6 +97,10 @@ spec:
             - name: data
               mountPath: /data/project
               readOnly: true
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             httpGet:
               path: /health/

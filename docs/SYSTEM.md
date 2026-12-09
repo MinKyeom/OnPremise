@@ -68,7 +68,7 @@ cloudflared 매니페스트는 `cluster/cloudflared/`에 있다. 파드는 아�
 - SQLite: `/data/project/mkblog-db.sqlite3`
 - 미디어: `/data/project/mkblog-media`
 
-SQLite는 프로세스 하나가 연다. 그래서 배포 전략은 `Recreate`다. 새 파드가 뜨기 전에 기존 파드를 내린다. 이 동안 페이지는 비고, 무중단이 아니다.
+평소 레플리카는 1개다. 배포는 `RollingUpdate`이고 `maxUnavailable: 0`, `maxSurge: 1`이라 새 파드가 `/health/`에 응답한 뒤에만 기존 파드를 내린다. 노드가 하나라 두 파드가 같은 SQLite 볼륨을 잠시 같이 연다. 기동 스크립트가 WAL로 두고, 빠지기 직전 5초는 기존 연결을 끝낸다.
 
 지금은 이 PC에서 만든 이미지 `ghcr.io/minkyeom/onpremise/django-blog:latest`를 containerd에 넣어 두었다. 레지스트리에서 받은 것이 아니다. `imagePullPolicy`는 `IfNotPresent`다. 확인은 이 PC에서 `kubectl -n django-blog port-forward svc/django-blog 8080:80` 뒤 `http://127.0.0.1:8080`이다. 다른 PC의 localhost는 이 주소가 아니다. 같은 집 네트워크에서는 `--address 0.0.0.0`으로 연 뒤 `http://192.168.10.4:8080`이다.
 
@@ -85,7 +85,7 @@ Ingress가 경로를 나눈다.
 
 게이트웨이 뒤에 앱이 있다. auth, user, post, mail, ai, search. 데이터는 Postgres 4개다. auth, user, post는 `postgres:15-alpine`, search는 `pgvector/pgvector:pg15`. Redis와 Kafka는 휘발이다. 앱 코드를 다시 배포해도 이 DB 파드는 이미지 태그가 같으면 재시작하지 않는다.
 
-post의 커버 이미지와 ai의 챗봇 파일은 local-path 볼륨이고, 한 파드만 붙일 수 있다. 앱 Deployment는 레플리카 1에 기본 `RollingUpdate`다. 디스크를 쓰는 post와 ai는 새 파드가 볼륨을 못 잡아 롤아웃이 멈출 수 있다. 프로브가 있는 나머지 앱은 새 파드가 준비된 뒤 기존 파드를 내린다.
+앱 Deployment는 레플리카 1에 `RollingUpdate`(`maxUnavailable: 0`, `maxSurge: 1`)다. 새 파드가 프로브를 통과하기 전에는 기존 파드가 요청을 받는다. mail도 TCP 8083 프로브가 있다. post와 ai 볼륨은 이 노드에서만 열리므로, 배포 중 잠시 두 파드가 같은 디렉터리를 본다. Postgres, Redis, Kafka는 앱 배포 때 재시작하지 않고, Postgres와 Kafka 자체를 바꿀 때만 `Recreate`다.
 
 ## 이미지가 노드에 들어오는 길
 
@@ -99,12 +99,12 @@ Secret `django-env`, `msa-env`와 터널 토큰은 클러스터에만 있다. `.
 
 ## 배포할 때 요청이 끊기는지
 
+메모리 약 14Gi 중 사용은 4Gi 안쪽이고, 남는 용량은 약 10Gi다. 그래서 평소 레플리카를 2로 두지 않고, 배포할 때만 파드를 하나 더 띄운다. 가장 큰 MSA 앱 한도의 추가분은 576Mi다.
+
 | 대상 | 방식 | 결과 |
 | --- | --- | --- |
-| Django | `Recreate`, 레플리카 1 | 기존 파드를 먼저 내린다. 기동하는 동안 끊긴다 |
-| MSA 앱 | 기본 `RollingUpdate`, 레플리카 1 | 새 파드를 먼저 띄운다. 프로브가 있으면 그 사이 요청은 기존 파드가 받는다 |
-| post, ai | 위와 같으나 볼륨이 하나 | 새 파드가 디스크를 못 붙이면 롤아웃이 멈춘다 |
-| Postgres, Kafka, Redis | DB·브로커 | 앱 이미지만 바꾸면 재시작하지 않는다. Postgres와 Kafka 자체를 바꾸면 `Recreate`다 |
+| Django, MSA 앱 | `RollingUpdate`, `maxUnavailable: 0`, `maxSurge: 1` | 새 파드가 준비되기 전에는 기존 파드가 요청을 받는다 |
+| Postgres, Kafka | `Recreate` | 앱 이미지만 바꾸면 재시작하지 않는다. 이 파드 자체를 바꾸면 잠시 끊긴다 |
 
 ## 지금 상태
 
