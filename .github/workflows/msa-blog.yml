@@ -52,9 +52,10 @@ jobs:
             echo "app=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --name-only "$BEFORE" HEAD -- WebServer/MSABlog scripts/ci-build-msa.sh .github/workflows/msa-blog.yml \
-            | grep -v -E '^WebServer/MSABlog/k8s/|^WebServer/MSABlog/README.md$' \
-            | grep -q .; then
+          # pipefail + grep -q 조기종료(Broken pipe) 시 app=false 가 되는 버그 방지
+          changed="$(git diff --name-only "$BEFORE" HEAD -- WebServer/MSABlog scripts/ci-build-msa.sh .github/workflows/msa-blog.yml \
+            | grep -v -E '^WebServer/MSABlog/k8s/|^WebServer/MSABlog/README.md$' || true)"
+          if [ -n "${changed}" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
