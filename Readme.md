@@ -4,7 +4,51 @@ AWS Lightsail 에서 운영 중인 웹 서버를 개인 Mini PC 로 옮기기 �
 
 현재 집 쪽은 Cloudflare 아웃바운드만 열려 있고, Mini PC 접속은 연결되어 있다. 공인 IP 포트포워딩은 쓰지 않는다.
 
-클러스터를 만드는 절차는 [docs/GUIDE.md](docs/GUIDE.md), 푸시 이후 배포는 [docs/CICD.md](docs/CICD.md) 다.
+전체 구조는 [docs/SYSTEM.md](docs/SYSTEM.md), 클러스터를 만드는 절차는 [docs/GUIDE.md](docs/GUIDE.md), 구성도는 [docs/MINI-PC.md](docs/MINI-PC.md), 푸시 이후 배포는 [docs/CICD.md](docs/CICD.md) 다. 점선은 아직 연결하지 않은 경로다. DNS는 Lightsail을 가리키고, `cloudflared` 파드는 없다.
+
+```mermaid
+flowchart LR
+  browser[브라우저]
+  cf[Cloudflare HTTPS]
+  lightsail[Lightsail]
+  tunnel[cloudflared]
+  ingress[ingress-nginx ClusterIP 80]
+  django[django-blog]
+  msa[msa-blog]
+
+  browser --> cf
+  cf -.-> lightsail
+  cf -.-> tunnel
+  tunnel --> ingress
+  ingress -->|mikysdailylife.com| django
+  ingress -->|minkowskim.com| msa
+```
+
+```mermaid
+flowchart TB
+  subgraph node [Mini PC kmk 192.168.10.4]
+    ingress[ingress-nginx]
+    subgraph django [django-blog]
+      ngx[nginx 80]
+      web[Gunicorn 8000]
+      pvc[(SQLite 미디어)]
+      ngx --> web
+      web --> pvc
+    end
+    subgraph msa [msa-blog]
+      fe[frontend 3000]
+      gw[api-gateway 8085]
+      apps[auth user post mail ai search]
+      data[(Postgres 4 Redis Kafka)]
+      fe --> gw
+      gw --> apps
+      apps --> data
+    end
+    ingress --> ngx
+    ingress --> fe
+    ingress --> gw
+  end
+```
 
 | 경로 | 푸시하면 |
 | --- | --- |

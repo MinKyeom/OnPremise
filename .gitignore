@@ -41,6 +41,7 @@ post-covers.tgz
 chatbot.tgz
 mkblog-media/
 **/migrate-data/
+.local-images/
 **/post-covers/
 **/chatbot/user.db
 **/data/auth_db/
