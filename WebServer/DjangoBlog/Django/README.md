@@ -1,5 +1,7 @@
 # Miky Blog Backend
 
+Mini PC 쿠버네티스 배포는 상위 [../README.md](../README.md) 와 `../k8s/` 를 본다. 아래는 앱·로컬 Docker·Lightsail 기준 설명이다.
+
 Django 블로그 백엔드. 기존 SQLite DB(`mkblog-db.sqlite3`)와 미디어(`mkblog-media/`)를 그대로 사용합니다.
 
 ## DB 현재 상태 (로컬 검증)
