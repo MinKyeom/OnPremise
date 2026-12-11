@@ -1,7 +1,17 @@
-# Search Service — 의미 검색 + pgvector (4GB 환경)
+# Search Service — 의미 검색 + pgvector
+# torch 는 CPU 휠만 쓴다. PyPI 기본 torch 는 CUDA 라이브러리를 같이 받아
+# 이 Mini PC 메모리 한도에 들어가지 않는다.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 fastapi==0.109.2
 uvicorn[standard]==0.27.1
 psycopg2-binary==2.9.9
 pgvector==0.2.5
+numpy==1.26.4
+torch==2.2.2+cpu
+transformers==4.38.2
+huggingface-hub==0.20.3
 sentence-transformers==2.3.1
+scikit-learn==1.4.2
+scipy==1.12.0
 kafka-python==2.0.2

@@ -427,12 +427,18 @@ spec:
           readinessProbe:
             tcpSocket:
               port: 8010
+            periodSeconds: 10
+          startupProbe:
+            tcpSocket:
+              port: 8010
+            periodSeconds: 10
+            failureThreshold: 36
           resources:
             requests:
               cpu: 50m
-              memory: 192Mi
+              memory: 512Mi
             limits:
-              memory: 320Mi
+              memory: 1280Mi
 ---
 apiVersion: v1
 kind: Service
