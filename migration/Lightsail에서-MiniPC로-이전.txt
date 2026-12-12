@@ -1,0 +1,307 @@
+Lightsail 에서 Mini PC 로 웹 서버를 이전하는 방법
+작성: 2026-12-12
+대상 레포: OnPremise
+호스트: Ubuntu Mini PC kmk, LAN 192.168.10.4
+
+이 문서는 지금 이 장비에 올려 둔 방식이다. 설치 세부(kubeadm, Calico, Ingress)는 docs/GUIDE.md, 그림은 docs/SYSTEM.md 와 docs/MINI-PC.md, 터널은 cluster/cloudflared/README.md 를 본다. 비밀번호, 토큰, pem 은 이 파일에 적지 않는다.
+
+
+1. 무엇을 옮기는가
+
+  Django 블로그
+    원본 사이트   https://mikysdailylife.com/
+    원본 저장소   https://github.com/MinKyeom/Django_Blog
+    Mini PC 경로  WebServer/DjangoBlog/
+    네임스페이스  django-blog
+    데이터        SQLite 한 파일 + 미디어 디렉터리
+
+  MSA 블로그
+    원본 사이트   https://minkowskim.com/
+    원본 저장소   https://github.com/MinKyeom/MSA-Standard-Template
+    Mini PC 경로  WebServer/MSABlog/
+    네임스페이스  msa-blog
+    데이터        Postgres 4개 (mk_auth, mk_user, mk_post, mk_search)
+                  글 커버 파일, 챗봇 user.db
+
+  이번 이전에 넣지 않는 것
+    dev.minkowskim.com
+    observe.minkowskim.com
+    공인 IP 포트포워딩
+    Lightsail 호스트의 Nginx / Let's Encrypt
+    MSA 의 Kafka UI, Fluent Bit, 내장 Nginx 컨테이너
+
+  바깥에서 보이는 주소는 컷오버 전까지 Lightsail 이다.
+  Mini PC 는 Cloudflare 로 나가는 연결만 쓰고, 집 공유기에 80/443 을 열지 않는다.
+  공개 전환은 cloudflared 터널을 띄운 뒤에 DNS 만 바꾼다. 2026-12-12 현재 그 터널 파드는 없다.
+
+
+2. Mini PC 에 먼저 있는 것
+
+  한 대. kubeadm v1.37, containerd, Calico, ingress-nginx(ClusterIP), local-path.
+  컨트롤 플레인 taint 는 빼 두었다. 앱 파드도 이 노드에 뜬다.
+  앱 이미지는 ghcr.io/minkyeom/onpremise/... 이름이다.
+  GHCR 에 latest 가 없으면 Mini PC 에서 빌드해 containerd 에 넣고 imagePullPolicy Never 로 띄운다.
+    MSA 빌드  scripts/local-build-msa.sh
+    MSA 기동  scripts/local-run-msa.sh
+  산출물 .local-images/ 는 git 에 넣지 않는다.
+
+  비밀값은 클러스터 Secret 만 쓴다. 파일은 git 에 올리지 않는다.
+    kubectl -n django-blog create secret generic django-env --from-env-file=django.env
+    kubectl -n msa-blog create secret generic msa-env --from-env-file=msa.env
+
+  django.env 는 Lightsail 의 .env.server 를 복사한 것이다.
+  msa.env 는 Lightsail Compose 의 .env 를 복사한 것이다.
+
+
+3. 이전 순서
+
+  플랫폼이 Ready 인 뒤에 데이터를 넣는다. 앱보다 데이터를 먼저 둔다.
+  Django 와 MSA 는 다른 Lightsail 인스턴스다. SSH 로 각각 받는다.
+  쓰기를 멈춘 직후에 덤프한다. 예전에 받아 둔 파일로 컷오버하지 않는다.
+  Lightsail 인스턴스는 DNS 를 바꾼 뒤에도 바로 지우지 않는다. 롤백은 DNS 를 되돌리는 것이다.
+
+  순서 요약
+    1) Mini PC 클러스터와 Ingress 가 Ready 인지 확인
+    2) Django sqlite, 미디어를 받아 PVC 에 넣는다
+    3) MSA pg_dump 4개와 커버, 챗봇을 받아 복원
+    4) 원본 사이트와 글 목록, 본문을 비교
+    5) 숫자가 같으면 cloudflared 를 띄운다
+    6) 도메인마다 DNS 를 따로 바꾼다. Django 를 먼저, MSA 는 그 다음
+
+
+4. Django 데이터를 Lightsail 에서 받기
+
+  Lightsail 경로 예: /home/ubuntu/Django_Blog/Django_Blog_Back
+  필요한 것
+    mkblog-db.sqlite3
+    mkblog-media/   디렉터리 전체
+  WAL 이 있으면 DB 파일만 복사하면 최신 글이 빠진다. 복사 직전에 체크포인트한다.
+
+    cd /path/to/Django
+    sqlite3 mkblog-db.sqlite3 "PRAGMA wal_checkpoint(TRUNCATE);"
+
+  Mini PC 로 sqlite 파일과 mkblog-media 를 복사한다. scp 또는 rsync.
+  기대했던 2026-12-08 무렵 스냅샷 크기
+    DB 약 995KB, 글 264, Update note 140, IT Diary 5, code review 2, 사용자 5
+    미디어 295개, 약 9.9MB
+
+  Mini PC 에서 PVC 에 넣기
+  WebServer/DjangoBlog/README.md 와 docs/GUIDE.md 4.2 와 같다.
+
+    cd /path/to/OnPremise
+    kubectl apply -f WebServer/DjangoBlog/k8s/namespace.yaml
+    kubectl -n django-blog create secret generic django-env --from-env-file=django.env
+    kubectl apply -k WebServer/DjangoBlog/k8s
+
+    kubectl -n django-blog scale deployment/django-blog --replicas=0
+    kubectl apply -f WebServer/DjangoBlog/k8s/data-loader.yaml
+    kubectl -n django-blog wait --for=condition=Ready pod/django-data-loader --timeout=60s
+    kubectl -n django-blog exec django-data-loader -- mkdir -p /data/project/mkblog-media
+    kubectl -n django-blog cp ./mkblog-db.sqlite3 django-data-loader:/data/project/mkblog-db.sqlite3
+    kubectl -n django-blog cp ./mkblog-media django-data-loader:/data/project/mkblog-media
+    kubectl -n django-blog delete pod django-data-loader
+    kubectl -n django-blog scale deployment/django-blog --replicas=1
+    kubectl -n django-blog rollout status deployment/django-blog
+
+  PVC 이름 django-data. 마운트는 /data/project.
+    DB     /data/project/mkblog-db.sqlite3
+    미디어 /data/project/mkblog-media
+
+  파드가 빈 DB 로 먼저 migrate 했다면, scale 0 으로 내린 뒤 파일을 덮어쓰고 다시 1로 올린다.
+
+  확인
+    kubectl -n django-blog port-forward svc/django-blog 18080:80
+    curl -fsS http://127.0.0.1:18080/health/
+  응답에 "status": "ok" 와 "posts" 수가 있다.
+  원본 Lightsail 의 /health/ 는 예전 빌드라 "status": "ok" 만 돌려준다. 글 개수 비교는 목록 페이지로 한다.
+
+
+5. MSA 데이터를 Lightsail 에서 받기
+
+  Compose 데이터 디렉터리 data/auth_db 같은 폴더는 FileZilla 로 열리지 않는다.
+  컨테이너 안에서 pg_dump 한 뒤 /home/ubuntu/msa-backup 을 받는다.
+  작업 위치는 Lightsail 의 MSA-Standard-Template 이다.
+
+    cd /home/ubuntu/MSA-Standard-Template
+    mkdir -p "$HOME/msa-backup"
+    set -a
+    source .env
+    set +a
+
+    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" msa-db-auth   pg_dump -U postgres -d mk_auth   -Fc > "$HOME/msa-backup/mk_auth.dump"
+    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" msa-db-user   pg_dump -U postgres -d mk_user   -Fc > "$HOME/msa-backup/mk_user.dump"
+    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" msa-db-post   pg_dump -U postgres -d mk_post   -Fc > "$HOME/msa-backup/mk_post.dump"
+    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" msa-db-search pg_dump -U postgres -d mk_search -Fc > "$HOME/msa-backup/mk_search.dump"
+
+    tar -C data -czf "$HOME/msa-backup/post-covers.tgz" post-covers
+    tar -C data -czf "$HOME/msa-backup/chatbot.tgz" chatbot
+    ls -lh "$HOME/msa-backup"
+
+  받을 파일
+    mk_auth.dump  mk_user.dump  mk_post.dump  mk_search.dump
+    post-covers.tgz  chatbot.tgz
+
+  받은 파일은 Mini PC 의 WebServer/MSABlog/migrate-data/ 에 둔다.
+  이 디렉터리와 *.dump, *.tgz 는 git 에 올리지 않는다.
+  덤프가 수 KB 라고 해서 바로 빈 덤프로 단정하지 않는다. custom 형식은 압축된다.
+  비었는지는 복원 후 count(*) 와 원본 API 로 확인한다.
+
+  Mini PC 복원. 앱 Deployment 보다 Postgres 를 먼저 띄운다.
+  scripts/msa-restore-data.sh 가 같은 일을 한다.
+
+    kubectl -n msa-blog create secret generic msa-env --from-env-file=msa.env
+    kubectl apply -k WebServer/MSABlog/k8s/platform
+    bash scripts/msa-restore-data.sh
+    kubectl apply -k WebServer/MSABlog/k8s
+
+  스크립트는 네 덤프를 각 DB 파드로 복사한 뒤
+  pg_restore -U postgres -d <db> --clean --if-exists --no-owner 를 실행한다.
+  --clean 은 Mini PC 의 그 DB 안 객체만 지운다. Lightsail 원본은 건드리지 않는다.
+  search 이미지는 pgvector/pgvector:pg15 라 확장 복원이 된다.
+
+  커버와 챗봇은 앱 PVC 가 생긴 뒤에 넣는다.
+    post-service  마운트 /app/data/post-covers   PVC post-covers
+    fastapi-ai    마운트 /app/data              PVC chatbot-data
+  파일을 복사한 뒤 post-service 와 fastapi-ai 를 재시작한다.
+
+    kubectl -n msa-blog rollout restart deployment/post-service deployment/fastapi-ai
+
+  DB 구성
+    db-auth    postgres:15-alpine     mk_auth
+    db-user    postgres:15-alpine     mk_user
+    db-post    postgres:15-alpine     mk_post
+    db-search  pgvector/pgvector:pg15 mk_search
+  Redis 와 Kafka 는 휘발이다. 덤프하지 않는다.
+
+  같은 공유기에서 앱만 볼 때 (DNS 전환 전)
+    프론트  http://192.168.10.4:30080
+    API     http://192.168.10.4:30085
+  클러스터 안에서
+    kubectl -n msa-blog port-forward svc/api-gateway 18085:8085
+    curl -fsS http://127.0.0.1:18085/actuator/health
+
+
+6. Ingress 가 나누는 경로
+
+  mikysdailylife.com, www
+    /  → django-blog:80  (nginx 가 Gunicorn 8000 으로 넘김)
+
+  minkowskim.com, www
+    /, /api/gateway-proxy          → frontend:3000
+    /api/, /user/, /auth/, /chat, /actuator → api-gateway:8085
+  /metrics/node 는 공개하지 않는다.
+
+  터널을 열기 전에도 Host 헤더로 Ingress 를 검사할 수 있다.
+    Host: mikysdailylife.com  으로 ingress-nginx 에 /health/
+    Host: minkowskim.com      으로 ingress-nginx 에 /actuator/health
+
+
+7. 원본 사이트와 Mini PC 를 비교하는 방법
+
+  비교는 컷오버 전에 한다. 공개 도메인은 아직 Lightsail 이므로
+  왼쪽은 https 원본, 오른쪽은 클러스터 안 API 또는 SQLite 다.
+  조회수는 목록을 여는 동안 늘어날 수 있다. 제목과 본문을 기준으로 본다.
+
+  MSA
+    원본
+      curl -fsS 'https://minkowskim.com/api/posts?page=0&size=100'
+      curl -fsS 'https://minkowskim.com/api/posts/categories'
+      curl -fsS 'https://minkowskim.com/api/posts/tags'
+      curl -fsS 'https://minkowskim.com/user/about'
+      curl -fsS 'https://minkowskim.com/api/cs'
+    Mini PC 는 같은 경로를 http://api-gateway:8085 로 호출한다.
+    발행 글의 id, 제목, 본문, 카테고리, 태그, 작성 시각이 같아야 한다.
+    공개 목록에는 초안이 없다. DB posts 행 수가 발행 글보다 많은 것은 초안 때문이다.
+
+  Django
+    원본 목록을 페이지 끝까지 받는다. 한 페이지 10개다.
+      https://mikysdailylife.com/posts/?page=N
+      https://mikysdailylife.com/update/?page=N
+      https://mikysdailylife.com/itdiary/
+      https://mikysdailylife.com/codereview/
+    각 항목의 id, 제목, 본문을 SQLite 와 맞춘다.
+      blog_post, blog_update_note, blog_it_diary, blog_code_review
+    IT Diary 와 code review 원본 HTML 은 마크다운을 렌더한 결과다.
+    DB 에는 원문 마크다운이 있다. 단어가 같으면 데이터는 같은 것이다.
+    글 목록의 /media/... 경로가 PVC 의 mkblog-media 아래에 파일로 있는지 본다.
+    원본에만 있는 id 가 있으면 그 sqlite 는 오래된 복사본이다. Lightsail 에서 다시 받는다.
+
+
+8. 2026-12-12 에 원본과 맞춘 결과
+
+  클러스터
+    노드 kmk Ready. django-blog, msa-blog 파드는 Running.
+    cloudflared 파드는 없다. 브라우저의 두 도메인은 아직 Lightsail 이다.
+
+  MSA  https://minkowskim.com/  와 클러스터 API
+    발행 글 23 = 23. id, 제목, 본문, 카테고리, 태그, 시각, 조회수, 커버 주소가 같다.
+    최신 글은 양쪽 다 id 44, 제목 12.03.
+    카테고리, 태그, About, CS 페이지 JSON 이 같다.
+    DB 에는 공개 목록에 없는 초안 16개가 더 있어 posts 행은 39다.
+    검색 임베딩 23개는 발행 글 수와 같다.
+    커버 볼륨에는 동영상 1개(약 20MB)가 있고, 가져온 tar 와 같다.
+    챗봇 user.db 는 테이블만 있고 행이 0이다. 가져온 아카이브도 그 크기다.
+    홈 제목은 양쪽 다 MinKowskiM.
+
+  Django  https://mikysdailylife.com/  와 SQLite
+    Update note 140 = 140. 제목과 본문이 같다.
+    IT Diary 5 = 5. 제목이 같고 본문 단어가 같다.
+    code review 2 = 2. 제목이 같고 본문 단어가 같다.
+    겹치는 글 264개의 제목과 본문이 같다.
+    홈 제목은 양쪽 다 Miky.
+    DB 에 기록된 이미지 파일 271개는 디스크에 있다.
+
+    원본에만 있는 글 4개. Mini PC SQLite 최대 id 는 276 이다.
+      281  Lv2 프로그래머스(Programmers)[Mysql] 조건에 부합하는 중고거래 상태 조회하기
+      280  LeetCode[PYTHON3] median-of-two-sorted-arrays
+      279  LeetCode[Java] longest-substring-without-repeating-characters
+      278  LeetCode[PYTHON3] longest-substring-without-repeating-characters
+    이 네 글의 목록 썸네일도 Mini PC 에 없다.
+      /media/post/mysql_MxZuvJg.JPG
+      /media/post/python_u2q2Wra.png
+      /media/post/Java_pSRscDs.JPG
+      /media/post/python_Ks7Rays.png
+    SQLite 파일 시각은 2026-12-08 이다. 그 이후 Lightsail 에 올라간 글이다.
+    공개 전환 전에 Lightsail 에서 wal_checkpoint 후 sqlite 와 mkblog-media 를 다시 받아
+    4절 순서로 PVC 를 덮어쓴다. 덮어쓰기 전에 앱 replicas 를 0으로 둔다.
+
+
+9. 공개 전환 (아직 하지 않음)
+
+  cluster/cloudflared/README.md
+    오리진 URL
+      http://ingress-nginx-controller.ingress-nginx.svc.cluster.local:80
+    Public hostname
+      mikysdailylife.com
+      www.mikysdailylife.com
+      minkowskim.com
+      www.minkowskim.com
+    dev, observe 는 이 터널에 넣지 않는다.
+    토큰은 Secret 으로만 두고 git 에 넣지 않는다.
+    로그에 Registered tunnel connection 이 보여야 한다.
+
+  DNS 는 docs/GUIDE.md 6절.
+    24시간 전 TTL 을 60초로 내린다.
+    Django 를 먼저 옮긴다. MSA 는 데이터가 맞은 다음 별도 창으로 옮긴다.
+    Lightsail A 레코드를 지우고 터널 CNAME 으로 바꾼다. A 가 남으면 A 가 우선할 수 있다.
+    SSL 모드는 Full 을 유지한다. Flexible 로 바꾸지 않는다.
+    외부 망에서 /health/ 와 글 하나를 연 뒤, Mini PC 파드 로그에 그 요청이 있는지 본다.
+
+  롤백
+    터널 CNAME 을 지우고 Lightsail 공인 IP 의 A 레코드(프록시 켬)를 되돌린다.
+    Lightsail 컨테이너가 꺼져 있으면 compose 로 다시 띄운다.
+    Mini PC 에 컷오버 이후 쌓인 쓰기는 운영 데이터가 아니다. 다음 시도 때 Lightsail 에서 다시 덤프한다.
+    Lightsail 디스크의 DB 를 지우면 롤백이 안 된다. 인스턴스 삭제는 관찰이 끝난 뒤다.
+
+
+10. git 에 올리면 안 되는 것
+
+  django.env, msa.env, .env, *.pem
+  *.sqlite3, mkblog-media/, *.dump, migrate-data/
+  post-covers.tgz, chatbot.tgz, .local-images/
+  cloudflared 토큰, kubeconfig, admin.conf
+
+  예시 파일만 커밋한다.
+    WebServer/DjangoBlog/k8s/secret.example.yaml
+    WebServer/MSABlog/k8s/secret.example.yaml
+    cluster/cloudflared/secret.example.yaml
