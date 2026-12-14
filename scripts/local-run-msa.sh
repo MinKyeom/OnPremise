@@ -69,9 +69,19 @@ spec:
 EOF
 
 echo "롤아웃 대기..."
+failed=0
 for d in "${DEPLOYS[@]}"; do
+  if kubectl -n "${NS}" rollout status "deploy/${d}" --timeout=300s; then
+    continue
+  fi
+  echo "롤아웃 실패. 이전 리비전으로 되돌립니다: ${d}" >&2
+  kubectl -n "${NS}" rollout undo "deploy/${d}"
   kubectl -n "${NS}" rollout status "deploy/${d}" --timeout=300s || true
+  failed=1
 done
+if [[ "${failed}" -ne 0 ]]; then
+  exit 1
+fi
 
 kubectl -n "${NS}" get pods,svc
 echo

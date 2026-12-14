@@ -36,6 +36,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: auth-service
@@ -44,9 +45,11 @@ spec:
       labels:
         app: auth-service
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: auth
           image: ghcr.io/minkyeom/onpremise/msa-auth:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8084
           envFrom:
@@ -70,6 +73,10 @@ spec:
                 secretKeyRef:
                   name: msa-env
                   key: POSTGRES_PASSWORD
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8084
@@ -110,6 +117,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: user-service
@@ -118,9 +126,11 @@ spec:
       labels:
         app: user-service
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: user
           image: ghcr.io/minkyeom/onpremise/msa-user:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8081
           envFrom:
@@ -142,6 +152,10 @@ spec:
                 secretKeyRef:
                   name: msa-env
                   key: POSTGRES_PASSWORD
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8081
@@ -182,6 +196,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: post-service
@@ -190,9 +205,11 @@ spec:
       labels:
         app: post-service
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: post
           image: ghcr.io/minkyeom/onpremise/msa-post:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8082
           envFrom:
@@ -221,6 +238,10 @@ spec:
           volumeMounts:
             - name: covers
               mountPath: /app/data/post-covers
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8082
@@ -265,6 +286,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: mail-service
@@ -273,9 +295,11 @@ spec:
       labels:
         app: mail-service
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: mail
           image: ghcr.io/minkyeom/onpremise/msa-mail:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8083
           envFrom:
@@ -286,6 +310,10 @@ spec:
               value: "-Xms96m -Xmx192m"
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: msa-kafka:9092
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8083
@@ -295,10 +323,6 @@ spec:
               port: 8083
             periodSeconds: 10
             failureThreshold: 30
-          lifecycle:
-            preStop:
-              exec:
-                command: ["sh", "-c", "sleep 5"]
           resources:
             requests:
               cpu: 50m
@@ -330,6 +354,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: fastapi-ai
@@ -338,9 +363,11 @@ spec:
       labels:
         app: fastapi-ai
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: ai
           image: ghcr.io/minkyeom/onpremise/msa-ai:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           envFrom:
@@ -354,6 +381,10 @@ spec:
           volumeMounts:
             - name: chatbot
               mountPath: /app/data
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8000
@@ -392,6 +423,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: search-service
@@ -400,9 +432,11 @@ spec:
       labels:
         app: search-service
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: search
           image: ghcr.io/minkyeom/onpremise/msa-search:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8010
           envFrom:
@@ -424,6 +458,10 @@ spec:
                 secretKeyRef:
                   name: msa-env
                   key: POSTGRES_PASSWORD
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 8010
@@ -464,6 +502,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: api-gateway
@@ -472,9 +511,11 @@ spec:
       labels:
         app: api-gateway
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: gateway
           image: ghcr.io/minkyeom/onpremise/msa-gateway:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8085
           envFrom:
@@ -485,6 +526,10 @@ spec:
               value: prod
             - name: JAVA_OPTS
               value: "-Xms128m -Xmx384m"
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             httpGet:
               path: /actuator/health
@@ -527,6 +572,7 @@ spec:
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: frontend
@@ -535,14 +581,20 @@ spec:
       labels:
         app: frontend
     spec:
+      terminationGracePeriodSeconds: 40
       containers:
         - name: frontend
           image: ghcr.io/minkyeom/onpremise/msa-frontend:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
           env:
             - name: GATEWAY_INTERNAL_URL
               value: http://api-gateway:8085
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           readinessProbe:
             tcpSocket:
               port: 3000

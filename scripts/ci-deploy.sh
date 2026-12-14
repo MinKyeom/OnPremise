@@ -46,7 +46,21 @@ trap restore EXIT
 sed -i "s/^    newTag:.*/    newTag: ${TAG}/" kustomization.yaml
 kubectl apply -k .
 
+failed=0
 while read -r deploy; do
   [[ -z "${deploy}" ]] && continue
-  kubectl -n "${NS}" rollout status "${deploy}" --timeout=600s
+  if kubectl -n "${NS}" rollout status "${deploy}" --timeout=600s; then
+    continue
+  fi
+  strategy="$(kubectl -n "${NS}" get "${deploy}" -o jsonpath='{.spec.strategy.type}')"
+  if [[ "${strategy}" == "Recreate" ]]; then
+    echo "롤아웃 실패: ${deploy}. 데이터 파드는 자동으로 되돌리지 않습니다." >&2
+    failed=1
+    continue
+  fi
+  echo "롤아웃 실패. 이전 리비전으로 되돌립니다: ${deploy}" >&2
+  kubectl -n "${NS}" rollout undo "${deploy}"
+  kubectl -n "${NS}" rollout status "${deploy}" --timeout=600s || true
+  failed=1
 done < <(kubectl -n "${NS}" get deploy -o name)
+exit "${failed}"
