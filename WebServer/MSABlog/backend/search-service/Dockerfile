@@ -1,4 +1,4 @@
-# Search Service — FastAPI + sentence-transformers (all-MiniLM-L6-v2) + pgvector
+# Search Service — FastAPI + multilingual-e5-small + pgvector
 # 메모리 제한 256MB; 모델 로딩 시 일시적으로 더 사용 가능하므로 스왑 허용 권장
 FROM python:3.11-slim
 
@@ -13,7 +13,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 사전 다운로드 (빌드 시 한 번만)
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('intfloat/multilingual-e5-small')"
 
 COPY . .
 EXPOSE 8010

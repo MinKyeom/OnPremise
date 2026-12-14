@@ -92,7 +92,7 @@ flowchart LR
 - **Comments**: CRUD + list
 - **Visits**: record + stats APIs
 - **Semantic search**: `/api/search`, related posts, index sync APIs (via gateway)
-- **Chatbot**: FastAPI + Groq (LangChain). A question is searched against this blog's posts, the reply uses only those posts, and the response includes the related posts (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
+- **Chatbot**: FastAPI + Groq (LangChain). Only posts above the similarity bar are attached. Otherwise the reply is a normal answer (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
 - **Ops helpers**: autoheal (labelled containers), Kafka UI (`--profile tools`), Fluent Bit / node-exporter hooks for monitoring
 
 ---

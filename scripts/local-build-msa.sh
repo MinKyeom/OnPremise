@@ -160,21 +160,53 @@ EOF
   kubectl -n "${NS}" delete pod "${import_pod}" --wait=false >/dev/null 2>&1 || true
 }
 
-build_one gateway backend/gateway-service
-build_one auth backend/auth-service
-build_one user backend/user-service
-build_one post backend/post-service
-build_one mail backend/smtp-service
-build_one ai backend/fastapi-ai
-build_one search backend/search-service
-build_one frontend frontend/nextjs-app \
-  --build-arg=NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL}" \
-  --build-arg=NEXT_PUBLIC_MONITOR_URL="${NEXT_PUBLIC_MONITOR_URL}" \
-  --build-arg=NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}" \
-  --build-arg=NEXT_PUBLIC_AUTH_API_URL="${NEXT_PUBLIC_AUTH_API_URL}" \
-  --build-arg=NEXT_PUBLIC_USER_API_URL="${NEXT_PUBLIC_USER_API_URL}" \
-  --build-arg=NEXT_PUBLIC_POST_API_URL="${NEXT_PUBLIC_POST_API_URL}" \
-  --build-arg=NEXT_PUBLIC_CHATBOT_API_URL="${NEXT_PUBLIC_CHATBOT_API_URL}"
+# 인자 없이 실행하면 전부 빌드한다. 예: bash scripts/local-build-msa.sh ai search frontend
+TARGETS=("$@")
+should_build() {
+  local name="$1"
+  if [[ ${#TARGETS[@]} -eq 0 ]]; then
+    return 0
+  fi
+  local t
+  for t in "${TARGETS[@]}"; do
+    if [[ "${t}" == "${name}" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if should_build gateway; then
+  build_one gateway backend/gateway-service
+fi
+if should_build auth; then
+  build_one auth backend/auth-service
+fi
+if should_build user; then
+  build_one user backend/user-service
+fi
+if should_build post; then
+  build_one post backend/post-service
+fi
+if should_build mail; then
+  build_one mail backend/smtp-service
+fi
+if should_build ai; then
+  build_one ai backend/fastapi-ai
+fi
+if should_build search; then
+  build_one search backend/search-service
+fi
+if should_build frontend; then
+  build_one frontend frontend/nextjs-app \
+    --build-arg=NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL}" \
+    --build-arg=NEXT_PUBLIC_MONITOR_URL="${NEXT_PUBLIC_MONITOR_URL}" \
+    --build-arg=NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}" \
+    --build-arg=NEXT_PUBLIC_AUTH_API_URL="${NEXT_PUBLIC_AUTH_API_URL}" \
+    --build-arg=NEXT_PUBLIC_USER_API_URL="${NEXT_PUBLIC_USER_API_URL}" \
+    --build-arg=NEXT_PUBLIC_POST_API_URL="${NEXT_PUBLIC_POST_API_URL}" \
+    --build-arg=NEXT_PUBLIC_CHATBOT_API_URL="${NEXT_PUBLIC_CHATBOT_API_URL}"
+fi
 
 echo
 echo "완료. 기동: bash scripts/local-run-msa.sh"

@@ -97,9 +97,10 @@ def init_db():
                     embedding vector({EMBEDDING_DIM}) NOT NULL,
                     created_at TIMESTAMPTZ DEFAULT NOW()
                 );
-                CREATE INDEX IF NOT EXISTS idx_post_embeddings_embedding
-                ON post_embeddings USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
             """)
+            # lists=100 인 ivfflat 은 글이 수십 개일 때 가까운 글을 놓치고 엉뚱한 글을 위로 올린다.
+            # 이 규모에서는 전체 비교가 더 정확하다.
+            cur.execute("DROP INDEX IF EXISTS idx_post_embeddings_embedding;")
     finally:
         conn2.close()
     return True

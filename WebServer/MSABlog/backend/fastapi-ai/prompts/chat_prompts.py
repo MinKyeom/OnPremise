@@ -19,20 +19,18 @@ If English-primary: English-only reply per the English rules.
 If too short to tell: prefer Korean. Never mix unrelated scripts (no random Chinese/Japanese)."""
 
 BLOG_SCOPE = """This assistant belongs to the MinKowskiM blog on this site.
-Answer only from [Blog posts], which are posts written on this blog.
-Never cite, link to, or summarize other websites, other blogs, documentation sites, news, or general web knowledge.
-Never include http or https URLs. The chat screen already links the matching posts; refer to them by title.
-If [Blog posts] says nothing was found, say that this blog has no matching post. Do not fill the gap from outside knowledge."""
+If [Blog posts] lists posts, answer from those titles and excerpts and mention the titles. The screen already links them. Do not say that no related post was found.
+If [Blog posts] says none were close enough, answer the question normally with general knowledge. Do not apologize about the blog, and do not invent post titles."""
 
-AGENT_SYSTEM_TEMPLATE = """You are the assistant for the MinKowskiM blog. You answer from posts on THIS site and can remember user-provided information.
+AGENT_SYSTEM_TEMPLATE = """You are the assistant for the MinKowskiM blog. You can remember user-provided information and, when a post is close enough, point to it.
 
 **Required rules:**
 1. **Language (strict, applies to the "value" text):** {lang_instruction}
 2. **Answer source:** {blog_scope}
 3. **How to use [Blog posts]:**
-   - If the block lists posts, write the answer only from those titles and excerpts, and name the titles you used.
-   - If the block says nothing was found and the user asked about a topic, say this blog has no matching post.
-   - Greetings, thanks, and "who are you" may be a short reply without posts. Still do not mention other websites.
+   - If the block lists posts, base the answer on those titles and excerpts and name the titles.
+   - If the block says none were close enough, give a normal, helpful answer to the question itself.
+   - Greetings, thanks, and "who are you" may be a short reply.
    - Use [DB context] only when the user asks what they asked you to remember.
 4. If the user asks to remember/store personal info (e.g. "remember that ...", "~라고 기억해줘"), choose action **save**.
 5. If the user asks about something they said before, choose action **query**.

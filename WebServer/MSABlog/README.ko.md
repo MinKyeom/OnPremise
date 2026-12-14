@@ -94,7 +94,7 @@ flowchart LR
 - **댓글**: 작성·수정·삭제·목록
 - **조회수**: 기록·통계 API
 - **의미 검색**: `/api/search`, 연관 글 `/api/search/related`, 인덱스 동기화 API(게이트웨이 경유)
-- **챗봇**: FastAPI + Groq(LangChain). 질문은 search-service 로 이 블로그 글을 찾은 뒤 그 글만 근거로 답하고, 연관 글을 함께 돌려준다 (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
+- **챗봇**: FastAPI + Groq(LangChain). 유사도가 충분한 글만 함께 보여주고, 가까운 글이 없으면 일반 답변을 한다 (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
 - **운영 보조**: autoheal(라벨), Kafka UI(`--profile tools`), Fluent Bit·node-exporter(모니터링 연동 가능)
 
 ---

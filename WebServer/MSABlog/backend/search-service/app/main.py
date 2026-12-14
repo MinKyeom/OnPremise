@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from app.config import KAFKA_BOOTSTRAP_SERVERS
 from app.db import init_db, upsert_embedding, search_similar, delete_embedding
-from app.embedding import embed, get_model
+from app.embedding import clean_text, embed_passage, embed_query, get_model
 
 app = FastAPI(title="Search Service", version="0.1.0")
 
@@ -53,10 +53,9 @@ def index_post(body: IndexPostBody):
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=400, content={"error": "postId required"})
     title = body.title or ""
-    content = (body.content or "")[:5000]
-    text = f"{title} {content}".strip()
-    vector = embed(text)
-    snippet = (content or "")[:500]
+    content = body.content or ""
+    vector = embed_passage(title, content)
+    snippet = clean_text(content)[:500]
     upsert_embedding(int(post_id), title, snippet, vector)
     return {"ok": True, "postId": int(post_id)}
 
@@ -79,7 +78,7 @@ def search(
 
     min_score 가 0보다 크면 그 유사도 미만은 빼서, 챗봇이 느슨한 글을 근거로 쓰지 않게 한다.
     """
-    query_emb = embed(q)
+    query_emb = embed_query(q)
     fetch_limit = limit if min_score <= 0 else min(max(limit * 5, limit), 50)
     rows = search_similar(query_emb, limit=fetch_limit)
     results = []

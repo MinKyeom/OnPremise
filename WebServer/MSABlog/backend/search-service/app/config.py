@@ -15,5 +15,6 @@ DATABASE_URL = (
     f"@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}"
 )
 
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+# 영어 전용 MiniLM 은 한국어 글을 거의 구분하지 못한다.
+EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 EMBEDDING_DIM = 384

@@ -11,27 +11,36 @@ def _base_url() -> str:
 
 
 def _min_score() -> float:
+    # multilingual-e5 는 무관한 글도 0.82 근처에 모인다. 그보다 분명한 글만 붙인다.
     try:
-        return float(os.getenv("RELATED_POST_MIN_SCORE", "0.32"))
+        return float(os.getenv("RELATED_POST_MIN_SCORE", "0.85"))
     except ValueError:
-        return 0.32
+        return 0.85
+
+
+def _min_gap() -> float:
+    """1위와 이 값보다 벌어진 글은 같은 묶음으로 보지 않는다."""
+    try:
+        return float(os.getenv("RELATED_POST_MIN_GAP", "0.008"))
+    except ValueError:
+        return 0.008
 
 
 def _limit() -> int:
     try:
-        n = int(os.getenv("RELATED_POST_LIMIT", "3"))
+        n = int(os.getenv("RELATED_POST_LIMIT", "2"))
     except ValueError:
-        n = 3
+        n = 2
     return max(1, min(n, 5))
 
 
 def search_query(message: str, history: list[str] | None) -> str:
-    """짧은 후속 질문이면 직전 사용자 문장과 합쳐 같은 글을 다시 찾는다."""
+    """'그 글', '더 알려줘'처럼 직전 질문을 가리킬 때만 이어서 찾는다."""
     msg = (message or "").strip()
     if not msg:
         return msg
-    follow = len(msg) < 24 or msg.lower().startswith(
-        ("그", "더", "이 글", "그 글", "그것", "이것", "that", "this", "it ")
+    follow = msg.lower().startswith(
+        ("그거", "그게", "그 글", "그 포스트", "이 글", "그것", "이것", "더 알려", "더 설명", "that ", "this ", "it ")
     )
     if not follow or not history:
         return msg[:500]
@@ -52,8 +61,8 @@ def fetch_related_posts(query: str) -> list[dict]:
     params = urllib.parse.urlencode(
         {
             "q": q,
-            "limit": str(_limit()),
-            "min_score": str(_min_score()),
+            "limit": "8",
+            "min_score": "0",
             "snippet_len": "500",
         }
     )
@@ -91,14 +100,37 @@ def fetch_related_posts(query: str) -> list[dict]:
                 "score": score,
             }
         )
-    return posts
+    return select_posts(posts)
+
+
+def select_posts(posts: list[dict]) -> list[dict]:
+    """유사도가 낮거나 상위 결과가 서로 붙어 있으면 글을 보여 주지 않는다."""
+    ranked = sorted(posts, key=lambda post: post.get("score") or 0, reverse=True)
+    if not ranked:
+        return []
+    floor = _min_score()
+    gap = _min_gap()
+    top = float(ranked[0]["score"])
+    if top < floor:
+        return []
+    kept = []
+    for post in ranked:
+        score = float(post["score"])
+        if score < floor:
+            break
+        if kept and (top - score) > gap:
+            break
+        kept.append(post)
+        if len(kept) >= _limit():
+            break
+    return kept
 
 
 def format_blog_context(posts: list[dict]) -> str:
     if not posts:
         return (
-            "없음. 이 블로그 인덱스에서 질문과 가까운 글을 찾지 못했다. "
-            "외부 사이트나 일반 지식으로 답을 만들지 말 것."
+            "없음. 이 질문과 충분히 가까운 글은 없다. "
+            "블로그에 글이 없다고 사과하지 말고, 질문 자체에 일반적인 답변을 할 것."
         )
     lines = []
     for index, post in enumerate(posts, start=1):

@@ -99,12 +99,6 @@ def _strip_external_urls(text: str) -> str:
     return cleaned.strip()
 
 
-def _no_match_reply(message: str) -> str:
-    if _has_hangul(message) or _language_instruction(message) != LANG_REPLY_ENGLISH_ONLY:
-        return "이 블로그에서 질문과 가까운 글을 찾지 못했습니다. 다른 표현으로 다시 물어봐 주세요."
-    return "I could not find a matching post on this blog. Try asking in different words."
-
-
 def _posts_found_reply(message: str) -> str:
     if _has_hangul(message) or _language_instruction(message) != LANG_REPLY_ENGLISH_ONLY:
         return "질문과 가까운 글을 이 블로그에서 찾았습니다. 아래 제목에서 이어서 읽어 주세요."
@@ -112,15 +106,18 @@ def _posts_found_reply(message: str) -> str:
 
 
 def _finalize_reply(message: str, text: str, posts: list) -> str:
-    """주제 질문은 검색된 글이 있을 때만 답하고, 다른 사이트 주소는 빼 둔다."""
-    if not posts and not _is_smalltalk(message):
-        return _no_match_reply(message)
-    body = _strip_external_urls(text)
-    if body:
-        return body
+    """가까운 글이 있을 때만 그 글을 근거로 두고, 없으면 모델의 일반 답변을 그대로 쓴다."""
+    body = (text or "").strip()
     if posts:
+        body = _strip_external_urls(body)
+        if body:
+            return body
         return _posts_found_reply(message)
-    return _no_match_reply(message)
+    return body or (
+        "다시 한번 말씀해 주세요."
+        if _has_hangul(message) or _language_instruction(message) != LANG_REPLY_ENGLISH_ONLY
+        else "Please ask that again."
+    )
 
 
 def _language_instruction(message: str) -> str:
@@ -279,31 +276,28 @@ async def chat_endpoint(payload: ChatPayload):
     except Exception:
         traceback.print_exc()
         visible_posts = [] if _is_smalltalk(msg) else blog_posts
-        if not blog_posts and not _is_smalltalk(msg):
-            response_text = _no_match_reply(msg)
-        else:
-            try:
-                sys_msg = SystemMessage(
-                    content=(
-                        "You are the MinKowskiM blog assistant. Answer only from the blog excerpts. "
-                        "If none were found, say so. Do not mention other websites and do not include URLs. "
-                        + lang_instruction
-                    )
+        try:
+            if blog_posts:
+                guide = (
+                    "You are the MinKowskiM blog assistant. Answer from the blog excerpts and name their titles. "
+                    "Do not include URLs. "
                 )
-                human_msg = HumanMessage(
-                    content=(
-                        f"[Blog posts]\n{blog_block}\n\n[History]\n{history_text}\n\n[User]\n{msg}"
-                    )
+            else:
+                guide = (
+                    "You are the MinKowskiM blog assistant. No blog post was close enough. "
+                    "Answer the user's question normally. Do not apologize that the blog has no post. "
                 )
-                out = llm.invoke([sys_msg, human_msg])
-                raw_text = out.content if hasattr(out, "content") else str(out)
-                response_text = _finalize_reply(msg, raw_text, blog_posts)
-            except Exception:
-                response_text = (
-                    _no_match_reply(msg)
-                    if not _is_smalltalk(msg)
-                    else "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+            sys_msg = SystemMessage(content=guide + lang_instruction)
+            human_msg = HumanMessage(
+                content=(
+                    f"[Blog posts]\n{blog_block}\n\n[History]\n{history_text}\n\n[User]\n{msg}"
                 )
+            )
+            out = llm.invoke([sys_msg, human_msg])
+            raw_text = out.content if hasattr(out, "content") else str(out)
+            response_text = _finalize_reply(msg, raw_text, blog_posts)
+        except Exception:
+            response_text = "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
 
         append_chat_history(session_id, "User", msg)
         append_chat_history(session_id, "AI", response_text)
