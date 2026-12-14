@@ -10,12 +10,13 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import SystemMessage, HumanMessage
 
+from blog_search import fetch_related_posts, format_blog_context, search_query
 from db_utils import init_db, save_info, retrieve_context
 from memory import set_session_data, get_session_data, append_chat_history, get_chat_history, clear_session
 from schemas import ChatPayload, AgentActionSchema
 from prompts.chat_prompts import (
     AGENT_SYSTEM_TEMPLATE,
-    GITHUB_INFO,
+    BLOG_SCOPE,
     LANG_REPLY_AMBIGUOUS,
     LANG_REPLY_ENGLISH_ONLY,
     LANG_REPLY_KOREAN_ONLY,
@@ -77,6 +78,49 @@ def _parse_agent_json(raw: str) -> AgentActionSchema | None:
 
 def _has_hangul(message: str) -> bool:
     return any("\uac00" <= c <= "\ud7a3" for c in message)
+
+
+_EXTERNAL_URL = re.compile(r"https?://\S+")
+_SMALLTALK = re.compile(
+    r"^(?:안녕(?:하세요)?|하이|헬로|hello|hi|hey|고마워|고맙습니다|감사(?:합니다)?|"
+    r"thanks|thank you|잘 가|bye|goodbye|너는 누구(?:야|니|입니까)?|who are you)\s*[?!.]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_smalltalk(message: str) -> bool:
+    return bool(_SMALLTALK.match((message or "").strip()))
+
+
+def _strip_external_urls(text: str) -> str:
+    cleaned = _EXTERNAL_URL.sub("", text or "")
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r" *\n *", "\n", cleaned)
+    return cleaned.strip()
+
+
+def _no_match_reply(message: str) -> str:
+    if _has_hangul(message) or _language_instruction(message) != LANG_REPLY_ENGLISH_ONLY:
+        return "이 블로그에서 질문과 가까운 글을 찾지 못했습니다. 다른 표현으로 다시 물어봐 주세요."
+    return "I could not find a matching post on this blog. Try asking in different words."
+
+
+def _posts_found_reply(message: str) -> str:
+    if _has_hangul(message) or _language_instruction(message) != LANG_REPLY_ENGLISH_ONLY:
+        return "질문과 가까운 글을 이 블로그에서 찾았습니다. 아래 제목에서 이어서 읽어 주세요."
+    return "I found related posts on this blog. Open a title below to read it."
+
+
+def _finalize_reply(message: str, text: str, posts: list) -> str:
+    """주제 질문은 검색된 글이 있을 때만 답하고, 다른 사이트 주소는 빼 둔다."""
+    if not posts and not _is_smalltalk(message):
+        return _no_match_reply(message)
+    body = _strip_external_urls(text)
+    if body:
+        return body
+    if posts:
+        return _posts_found_reply(message)
+    return _no_match_reply(message)
 
 
 def _language_instruction(message: str) -> str:
@@ -156,20 +200,29 @@ async def chat_endpoint(payload: ChatPayload):
                 response_text = "❌ 비밀번호가 틀렸습니다. 다시 입력하시거나 '취소'를 입력해주세요."
 
         append_chat_history(session_id, "AI", response_text)
-        return {"response": response_text}
+        return {"response": response_text, "posts": []}
 
-    # 2. 일반 대화 및 정보 조회 처리
-    if not llm:
-        return {"response": "챗봇 엔진(GROQ API)이 설정되지 않았습니다. GROQ_API_KEY를 확인해 주세요."}
-
+    # 2. 이 블로그 글 검색 후, 그 글만 근거로 답한다.
     history_list = get_chat_history(session_id)
     history_text = "\n".join(history_list) if history_list else "이전 대화 없음"
-    context_text = retrieve_context(msg)  # DB 정보 우선 참조
+    blog_posts = fetch_related_posts(search_query(msg, history_list))
+    blog_block = format_blog_context(blog_posts)
+    context_text = retrieve_context(msg)
+
+    if not llm:
+        if blog_posts:
+            if _has_hangul(msg) or _language_instruction(msg) != LANG_REPLY_ENGLISH_ONLY:
+                response_text = "요약 엔진이 설정되지 않아 글을 풀어 쓰지는 못했습니다. 아래 연관 글에서 이어서 읽어 주세요."
+            else:
+                response_text = "The summary engine is not configured. Read the related posts below."
+        else:
+            response_text = "챗봇 엔진(GROQ API)이 설정되지 않았습니다. GROQ_API_KEY를 확인해 주세요."
+        return {"response": response_text, "posts": [] if _is_smalltalk(msg) else blog_posts}
 
     lang_instruction = _language_instruction(msg)
     agent_prompt = PromptTemplate(
         template=AGENT_SYSTEM_TEMPLATE,
-        input_variables=["history", "context", "message", "github_info", "lang_instruction"],
+        input_variables=["history", "context", "message", "blog_posts", "blog_scope", "lang_instruction"],
     )
 
     try:
@@ -178,7 +231,8 @@ async def chat_endpoint(payload: ChatPayload):
                 "history": history_text,
                 "context": context_text,
                 "message": msg,
-                "github_info": GITHUB_INFO,
+                "blog_posts": blog_block,
+                "blog_scope": BLOG_SCOPE,
                 "lang_instruction": lang_instruction,
             }
         )
@@ -187,6 +241,7 @@ async def chat_endpoint(payload: ChatPayload):
         if action_result is None:
             raise ValueError("structured JSON parse failed")
 
+        visible_posts = []
         if action_result.action == "save":
             cat = (action_result.category or "general").strip() or "general"
             val = (action_result.value or "").strip()
@@ -204,39 +259,55 @@ async def chat_endpoint(payload: ChatPayload):
                 )
                 set_session_data(session_id, session)
                 response_text = "🔒 중요 정보를 저장하려면 본인 인증이 필요합니다. 비밀번호를 입력해주세요."
+        elif action_result.action == "query":
+            response_text = _strip_external_urls(action_result.value or "")
+            if not response_text:
+                response_text = (
+                    "저장된 내용에서 찾지 못했습니다."
+                    if _has_hangul(msg)
+                    else "I could not find that in what you asked me to remember."
+                )
         else:
-            response_text = (action_result.value or "").strip() or "답변을 생성할 수 없습니다."
+            response_text = _finalize_reply(msg, action_result.value or "", blog_posts)
+            if not _is_smalltalk(msg):
+                visible_posts = blog_posts
 
         append_chat_history(session_id, "User", msg)
         append_chat_history(session_id, "AI", response_text)
-        return {"response": response_text}
+        return {"response": response_text, "posts": visible_posts}
 
     except Exception:
         traceback.print_exc()
-        try:
-            sys_msg = SystemMessage(
-                content=(
-                    "You are MinKowskiM's site assistant. Answer clearly and concisely in plain text. "
-                    "Follow the language rules exactly (one language only; no Chinese or Japanese "
-                    "characters unless inside a URL or code). "
-                    + lang_instruction
+        visible_posts = [] if _is_smalltalk(msg) else blog_posts
+        if not blog_posts and not _is_smalltalk(msg):
+            response_text = _no_match_reply(msg)
+        else:
+            try:
+                sys_msg = SystemMessage(
+                    content=(
+                        "You are the MinKowskiM blog assistant. Answer only from the blog excerpts. "
+                        "If none were found, say so. Do not mention other websites and do not include URLs. "
+                        + lang_instruction
+                    )
                 )
-            )
-            human_msg = HumanMessage(
-                content=(
-                    f"[Context]\n{context_text}\n\n[History]\n{history_text}\n\n[User]\n{msg}"
+                human_msg = HumanMessage(
+                    content=(
+                        f"[Blog posts]\n{blog_block}\n\n[History]\n{history_text}\n\n[User]\n{msg}"
+                    )
                 )
-            )
-            out = llm.invoke([sys_msg, human_msg])
-            response_text = out.content if hasattr(out, "content") else str(out)
-        except Exception:
-            response_text = (
-                "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
-            )
+                out = llm.invoke([sys_msg, human_msg])
+                raw_text = out.content if hasattr(out, "content") else str(out)
+                response_text = _finalize_reply(msg, raw_text, blog_posts)
+            except Exception:
+                response_text = (
+                    _no_match_reply(msg)
+                    if not _is_smalltalk(msg)
+                    else "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+                )
 
         append_chat_history(session_id, "User", msg)
         append_chat_history(session_id, "AI", response_text)
-        return {"response": response_text}
+        return {"response": response_text, "posts": visible_posts}
 
 
 @app.post("/clear")

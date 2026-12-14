@@ -378,6 +378,8 @@ spec:
               value: redis
             - name: REDIS_PORT
               value: "6379"
+            - name: SEARCH_SERVICE_URL
+              value: http://search-service:8010
           volumeMounts:
             - name: chatbot
               mountPath: /app/data

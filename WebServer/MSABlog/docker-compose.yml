@@ -333,6 +333,7 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - GROQ_API_KEY=${GROQ_API_KEY}
+      - SEARCH_SERVICE_URL=http://search-service:8010
     mem_limit: 192m
     logging: *default-logging
     networks:

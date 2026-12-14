@@ -2,6 +2,7 @@
 "use client"; 
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { sendChatMessage } from "../../services/api/chat"; 
 import { useAuth } from "../../providers/AuthProvider"; 
 import "./Chatbot.css"; 
@@ -63,8 +64,14 @@ export default function Chatbot({ setIsChatOpen }) {
       // API 호출
       const botResponse = await sendChatMessage(sessionId, userMessage);
 
-      // 챗봇 응답을 목록에 추가
-      setMessages((prev) => [...prev, { role: "assistant", text: botResponse }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: botResponse.text,
+          posts: Array.isArray(botResponse.posts) ? botResponse.posts : [],
+        },
+      ]);
     } catch (error) {
       console.error("챗봇 통신 중 오류 발생:", error);
       // 🌟 UI 텍스트 한국어 우선: 오류 메시지
@@ -97,7 +104,7 @@ export default function Chatbot({ setIsChatOpen }) {
         {messages.length === 0 && (
           <div className="chatbot-welcome" role="note" aria-label="챗봇 안내">
             <div className="chatbot-welcome-title">
-              Ask questions or jot down notes and ideas.
+              이 블로그에 올린 글 중에서 질문과 가까운 글을 찾아 보여 줍니다.
             </div>
             <div className="chatbot-welcome-body">
               {isAuthenticated && currentUserId ? (
@@ -115,9 +122,26 @@ export default function Chatbot({ setIsChatOpen }) {
           </div>
         )}
         {messages.map((msg, index) => (
-          // 마크다운 문법 대신 간단한 문자열 렌더링을 위해 Pre-wrap 스타일 사용
-          <div key={index} className={`message-bubble ${msg.role}`}>
-            {msg.text}
+          <div key={index} className={`message-stack ${msg.role}`}>
+            <div className={`message-bubble ${msg.role}`}>{msg.text}</div>
+            {msg.role === "assistant" && Array.isArray(msg.posts) && msg.posts.length > 0 && (
+              <div className="chat-related" aria-label="이 블로그의 연관 글">
+                <p className="chat-related-label">이 블로그의 연관 글</p>
+                {msg.posts.map((post) => (
+                  <Link
+                    key={post.postId}
+                    href={`/post/${post.postId}`}
+                    className="chat-related-card"
+                  >
+                    <span className="chat-related-title">{post.title || `글 #${post.postId}`}</span>
+                    {post.snippet ? <span className="chat-related-snippet">{post.snippet}</span> : null}
+                    {post.score != null ? (
+                      <span className="chat-related-score">유사도 {Math.round(Number(post.score) * 100)}%</span>
+                    ) : null}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         ))}
         {isLoading && (

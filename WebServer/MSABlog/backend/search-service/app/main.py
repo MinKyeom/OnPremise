@@ -72,17 +72,32 @@ def remove_index(post_id: int):
 def search(
     q: str = Query(..., min_length=1),
     limit: int = Query(10, ge=1, le=50),
+    min_score: float = Query(0.0, ge=0.0, le=1.0),
+    snippet_len: int = Query(200, ge=40, le=1500),
 ):
-    """의미 기반 통합 검색. 쿼리 문장을 임베딩하여 유사 게시글 반환."""
+    """의미 기반 통합 검색. 쿼리 문장을 임베딩하여 유사 게시글 반환.
+
+    min_score 가 0보다 크면 그 유사도 미만은 빼서, 챗봇이 느슨한 글을 근거로 쓰지 않게 한다.
+    """
     query_emb = embed(q)
-    rows = search_similar(query_emb, limit=limit)
-    return {
-        "query": q,
-        "results": [
-            {"postId": r[0], "title": r[1], "snippet": (r[2] or "")[:200], "score": round(float(r[3]), 4)}
-            for r in rows
-        ],
-    }
+    fetch_limit = limit if min_score <= 0 else min(max(limit * 5, limit), 50)
+    rows = search_similar(query_emb, limit=fetch_limit)
+    results = []
+    for r in rows:
+        score = round(float(r[3]), 4)
+        if score < min_score:
+            continue
+        results.append(
+            {
+                "postId": r[0],
+                "title": r[1],
+                "snippet": (r[2] or "")[:snippet_len],
+                "score": score,
+            }
+        )
+        if len(results) >= limit:
+            break
+    return {"query": q, "results": results}
 
 
 @app.get("/api/search/related")

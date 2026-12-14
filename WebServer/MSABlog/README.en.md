@@ -92,7 +92,7 @@ flowchart LR
 - **Comments**: CRUD + list
 - **Visits**: record + stats APIs
 - **Semantic search**: `/api/search`, related posts, index sync APIs (via gateway)
-- **Chatbot**: FastAPI + Groq (LangChain); requires **`GROQ_API_KEY`**
+- **Chatbot**: FastAPI + Groq (LangChain). A question is searched against this blog's posts, the reply uses only those posts, and the response includes the related posts (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
 - **Ops helpers**: autoheal (labelled containers), Kafka UI (`--profile tools`), Fluent Bit / node-exporter hooks for monitoring
 
 ---
@@ -154,7 +154,7 @@ The Next app uses `NEXT_PUBLIC_*` to point the browser at the same origin policy
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/search?q=` | Semantic search |
+| GET | `/api/search?q=&min_score=&snippet_len=` | Semantic search. Drops hits below `min_score` |
 | GET | `/api/search/related?post_id=` | Related posts |
 | POST | `/api/search/index` | Upsert embedding index |
 | DELETE | `/api/search/index/{post_id}` | Remove from index |
@@ -164,7 +164,7 @@ The Next app uses `NEXT_PUBLIC_*` to point the browser at the same origin policy
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/chat/health` (or proxied `/health`) | Health |
-| POST | `/chat` | Chat payload per FastAPI schema |
+| POST | `/chat` | Chat. Response has `response` plus `posts[]` from this blog (`postId`, `title`, `snippet`, `score`) |
 
 ### JWT & public paths
 

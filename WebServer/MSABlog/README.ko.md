@@ -94,7 +94,7 @@ flowchart LR
 - **댓글**: 작성·수정·삭제·목록
 - **조회수**: 기록·통계 API
 - **의미 검색**: `/api/search`, 연관 글 `/api/search/related`, 인덱스 동기화 API(게이트웨이 경유)
-- **챗봇**: FastAPI + Groq(LangChain), 세션·관리자 확인 플로우 (`GROQ_API_KEY` 필요)
+- **챗봇**: FastAPI + Groq(LangChain). 질문은 search-service 로 이 블로그 글을 찾은 뒤 그 글만 근거로 답하고, 연관 글을 함께 돌려준다 (`GROQ_API_KEY`, `SEARCH_SERVICE_URL`)
 - **운영 보조**: autoheal(라벨), Kafka UI(`--profile tools`), Fluent Bit·node-exporter(모니터링 연동 가능)
 
 ---
@@ -156,7 +156,7 @@ flowchart LR
 
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
-| GET | `/api/search?q=` | 의미 검색 |
+| GET | `/api/search?q=&min_score=&snippet_len=` | 의미 검색. `min_score` 미만은 제외 |
 | GET | `/api/search/related?post_id=` | 연관 글 |
 | POST | `/api/search/index` | 인덱스 upsert |
 | DELETE | `/api/search/index/{post_id}` | 인덱스 삭제 |
@@ -166,7 +166,7 @@ flowchart LR
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
 | GET | `/chat/health` 또는 `/health` (프록시 후 경로) | 헬스 |
-| POST | `/chat` | 대화 (본문은 FastAPI 스키마 따름) |
+| POST | `/chat` | 대화. 응답 `response` 와 이 블로그 연관 글 `posts[]` (`postId`, `title`, `snippet`, `score`) |
 
 ### JWT·공개 경로
 
