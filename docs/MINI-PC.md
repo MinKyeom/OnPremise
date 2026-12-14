@@ -1,8 +1,8 @@
 # Mini PC 구성
 
-기준: 2026-12-10. 설명은 [SYSTEM.md](SYSTEM.md)다. 호스트는 Ubuntu Mini PC `kmk` 한 대, 내부 주소 `192.168.10.4`다. 설치는 kubeadm + containerd이고, 공인 IP 포트포워딩은 쓰지 않는다.
+기준: 2026-12-14. 설명은 [SYSTEM.md](SYSTEM.md)다. 호스트는 Ubuntu Mini PC `kmk` 한 대다. 설치는 kubeadm + containerd이고, 공인 IP 포트포워딩은 쓰지 않는다.
 
-도메인 DNS는 아직 Lightsail을 가리킨다. `cloudflared` 파드는 아직 없다. 아래 그림의 점선은 연결 예정인 경로다.
+공개 블로그는 Cloudflare를 거쳐 클러스터 안 `cloudflared`로 들어온다.
 
 ## 트래픽
 
@@ -10,21 +10,19 @@
 flowchart LR
   browser[브라우저]
   cf[Cloudflare HTTPS]
-  lightsail[Lightsail]
   tunnel[cloudflared]
   ingress[ingress-nginx ClusterIP 80]
   django[django-blog]
   msa[msa-blog]
 
   browser --> cf
-  cf -.-> lightsail
-  cf -.-> tunnel
+  cf --> tunnel
   tunnel --> ingress
   ingress -->|mikysdailylife.com| django
   ingress -->|minkowskim.com| msa
 ```
 
-터널을 열기 전에는 이 PC의 블로그를 `kubectl port-forward`로만 본다. Ingress 호스트 규칙은 이미 `mikysdailylife.com`, `www.mikysdailylife.com`, `minkowskim.com`, `www.minkowskim.com`으로 들어 있다. `dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터에 넣지 않는다.
+Ingress 호스트는 `mikysdailylife.com`, `www.mikysdailylife.com`, `minkowskim.com`, `www.minkowskim.com`이다. `dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터에 넣지 않는다. 클러스터 안에서만 볼 때는 `kubectl port-forward`를 쓴다.
 
 ## 노드 안
 

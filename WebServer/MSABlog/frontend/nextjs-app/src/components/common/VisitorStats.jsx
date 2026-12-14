@@ -1,27 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { fetchVisitStats, recordVisit } from "../../services/api/posts";
 
-// 페이지 1회 방문당 카운트 1회만 기록 (동일 페이지 내 중복 컴포넌트 마운트 방지)
-let hasRecordedVisitThisPageLoad = false;
+// 푸터와 사이드바가 같은 화면을 같이 그려도 경로당 기록은 한 번만 한다.
+let recordedPath = "";
 let recordVisitPromise = null;
 
 export default function VisitorStats({ className = "" }) {
+  const pathname = usePathname() || "/";
   const [stats, setStats] = useState({ today: 0, total: 0 });
 
   useEffect(() => {
     let mounted = true;
 
-    async function loadStats() {
+    async function loadStats(pendingRecord) {
       try {
-        if (!hasRecordedVisitThisPageLoad) {
-          hasRecordedVisitThisPageLoad = true;
-          recordVisitPromise = recordVisit();
-        }
-
-        if (recordVisitPromise) {
-          const recorded = await recordVisitPromise;
+        if (pendingRecord) {
+          const recorded = await pendingRecord;
           if (!mounted) return;
           if (recorded?.today != null && recorded?.total != null) {
             setStats({
@@ -42,13 +39,18 @@ export default function VisitorStats({ className = "" }) {
       }
     }
 
-    loadStats();
-    const timer = setInterval(loadStats, 30000);
+    const shouldRecord = recordedPath !== pathname;
+    if (shouldRecord) {
+      recordedPath = pathname;
+      recordVisitPromise = recordVisit();
+    }
+    loadStats(recordVisitPromise);
+    const timer = setInterval(() => loadStats(null), 30000);
     return () => {
       mounted = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <div className={className}>

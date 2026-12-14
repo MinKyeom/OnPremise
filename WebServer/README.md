@@ -38,4 +38,4 @@ kubectl -n django-blog get pods,svc,ingress,pvc
 kubectl -n msa-blog get pods,svc,ingress,pvc
 ```
 
-Ingress 는 `ingress-nginx` ClusterIP 다. 공인 DNS 컷오버 전에는 같은 LAN 에서 Host 헤더나 port-forward / NodePort 로 확인한다.
+Ingress 는 `ingress-nginx` ClusterIP 다. 공개 도메인은 Cloudflare를 거쳐 이 Ingress로 들어온다. 클러스터 안에서 볼 때는 Host 헤더나 `kubectl port-forward` 를 쓴다.

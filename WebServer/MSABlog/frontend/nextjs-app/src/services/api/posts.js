@@ -1,5 +1,5 @@
 import axios from "axios";
-import { postServiceBaseUrl, authServiceBaseUrl } from "../../config/apiBase";
+import { postServiceBaseUrl } from "../../config/apiBase";
 
 const authAxios = axios.create({ withCredentials: true });
 authAxios.interceptors.request.use((config) => {
@@ -7,57 +7,6 @@ authAxios.interceptors.request.use((config) => {
   if (b) config.baseURL = b;
   return config;
 });
-
-let isRefreshing = false;
-let pendingRequests = [];
-
-const flushPending = (error) => {
-  pendingRequests.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve();
-  });
-  pendingRequests = [];
-};
-
-authAxios.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config || {};
-    if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
-    }
-    if (typeof window !== "undefined") {
-      try {
-        if (sessionStorage.getItem("auth_logout")) {
-          return Promise.reject(error);
-        }
-      } catch (_) {}
-    }
-    originalRequest._retry = true;
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        pendingRequests.push({
-          resolve: () => resolve(authAxios(originalRequest)),
-          reject,
-        });
-      });
-    }
-
-    isRefreshing = true;
-    try {
-      const authBase = authServiceBaseUrl();
-      await axios.post(`${authBase}/auth/refresh`, {}, { withCredentials: true });
-      flushPending(null);
-      return authAxios(originalRequest);
-    } catch (refreshError) {
-      flushPending(refreshError);
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
-  }
-);
 
 /**
  * 게시글 목록 조회

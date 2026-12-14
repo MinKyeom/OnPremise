@@ -1,26 +1,29 @@
 # OnPremise
 
-# 12월 12일 > 클라우드 플레어에 도메인 2개 NS서버 등록 완료
+집 Mini PC 쿠버네티스에서 두 블로그를 운영하는 레포다. 보안 공부와 서버 구성을 같이 남긴다.
 
-AWS Lightsail 에서 운영 중인 웹 서버를 개인 Mini PC 로 옮기기 위한 레포다. 보안 공부와 서버 구성을 같이 남긴다.
+외부에는 포트를 열지 않는다. Cloudflare가 HTTPS를 끝내고, 클러스터 안의 커넥터가 아웃바운드로 붙어 Ingress로 넘긴다. SSH용 연결과 웹용 연결은 서로 다른 터널이다. 터널 토큰은 git에 두지 않는다.
 
-현재 집 쪽은 Cloudflare 아웃바운드만 열려 있고, Mini PC 접속은 연결되어 있다. 공인 IP 포트포워딩은 쓰지 않는다.
+| 공개 호스트 | 워크로드 |
+| --- | --- |
+| `mikysdailylife.com`, `www.mikysdailylife.com` | Django (`django-blog`) |
+| `minkowskim.com`, `www.minkowskim.com` | MSA (`msa-blog`) |
 
-전체 구조는 [docs/SYSTEM.md](docs/SYSTEM.md), 클러스터를 만드는 절차는 [docs/GUIDE.md](docs/GUIDE.md), 구성도는 [docs/MINI-PC.md](docs/MINI-PC.md), 푸시 이후 배포는 [docs/CICD.md](docs/CICD.md) 다. 점선은 아직 연결하지 않은 경로다. DNS는 Lightsail을 가리키고, `cloudflared` 파드는 없다.
+`dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터로 들어오지 않는다.
+
+전체 구조는 [docs/SYSTEM.md](docs/SYSTEM.md), 클러스터를 만드는 절차는 [docs/GUIDE.md](docs/GUIDE.md), 구성도는 [docs/MINI-PC.md](docs/MINI-PC.md), 푸시 이후 배포는 [docs/CICD.md](docs/CICD.md) 다.
 
 ```mermaid
 flowchart LR
   browser[브라우저]
   cf[Cloudflare HTTPS]
-  lightsail[Lightsail]
   tunnel[cloudflared]
-  ingress[ingress-nginx ClusterIP 80]
+  ingress[ingress-nginx]
   django[django-blog]
   msa[msa-blog]
 
   browser --> cf
-  cf -.-> lightsail
-  cf -.-> tunnel
+  cf --> tunnel
   tunnel --> ingress
   ingress -->|mikysdailylife.com| django
   ingress -->|minkowskim.com| msa
@@ -28,7 +31,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  subgraph node [Mini PC kmk 192.168.10.4]
+  subgraph node [Mini PC]
     ingress[ingress-nginx]
     subgraph django [django-blog]
       ngx[nginx 80]

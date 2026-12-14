@@ -22,4 +22,4 @@ kubectl -n cloudflare rollout status deployment/cloudflared
 kubectl -n cloudflare logs deployment/cloudflared | tail
 ```
 
-`Registered tunnel connection` 이 보이면 커넥터는 붙은 것이다. 대시보드의 Public hostname 이 비어 있으면 사이트는 아직 안 열린다.
+`Registered tunnel connection` 이 보이면 커넥터는 붙은 것이다. 위 네 호스트는 이 터널로 공개되어 있다. 토큰 파일은 git에 넣지 않는다.

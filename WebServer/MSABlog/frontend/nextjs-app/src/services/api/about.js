@@ -1,5 +1,5 @@
 import axios from "axios";
-import { userServiceBaseUrl, authServiceBaseUrl } from "../../config/apiBase";
+import { userServiceBaseUrl } from "../../config/apiBase";
 
 const aboutAxios = axios.create({ withCredentials: true });
 aboutAxios.interceptors.request.use((config) => {
@@ -7,61 +7,6 @@ aboutAxios.interceptors.request.use((config) => {
   if (b) config.baseURL = b;
   return config;
 });
-
-let isRefreshing = false;
-let pendingRequests = [];
-
-const flushPending = (error) => {
-  pendingRequests.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve();
-  });
-  pendingRequests = [];
-};
-
-aboutAxios.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config || {};
-    if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
-    }
-    if (typeof window !== "undefined") {
-      try {
-        if (sessionStorage.getItem("auth_logout")) {
-          return Promise.reject(error);
-        }
-      } catch (_) {}
-    }
-
-    originalRequest._retry = true;
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        pendingRequests.push({
-          resolve: () => resolve(aboutAxios(originalRequest)),
-          reject,
-        });
-      });
-    }
-
-    isRefreshing = true;
-    try {
-      await axios.post(`${authServiceBaseUrl()}/auth/refresh`, {}, { withCredentials: true });
-      flushPending(null);
-      return aboutAxios(originalRequest);
-    } catch (refreshError) {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("currentUserId");
-        localStorage.removeItem("currentUserNickname");
-      }
-      flushPending(refreshError);
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
-  }
-);
 
 /** Server Component / SSR */
 export async function fetchAbout(options = {}) {

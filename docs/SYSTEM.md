@@ -1,30 +1,28 @@
 # 전체 시스템 구조
 
-기준: 2026-12-10. 이 문서는 Mini PC 한 대에 올려 둔 업스트림 쿠버네티스가 바깥 요청을 어디서 받아 어느 프로세스로 넘기는지 설명한다. 설치 순서는 [GUIDE.md](GUIDE.md), 그림만 보려면 [MINI-PC.md](MINI-PC.md), 나중에 깃 푸시로 배포하는 절차는 [CICD.md](CICD.md)다.
+기준: 2026-12-14. 이 문서는 Mini PC 한 대에 올려 둔 업스트림 쿠버네티스가 바깥 요청을 어디서 받아 어느 프로세스로 넘기는지 설명한다. 설치 순서는 [GUIDE.md](GUIDE.md), 그림만 보려면 [MINI-PC.md](MINI-PC.md), 나중에 깃 푸시로 배포하는 절차는 [CICD.md](CICD.md)다.
 
 ## 한 줄로
 
-집 안의 Ubuntu Mini PC `kmk`(내부 주소 `192.168.10.4`)가 쿠버네티스 노드 하나다. 그 안에 Django 블로그와 MSA 블로그를 파드로 띄운다. 공인 IP로 포트를 열지 않는다. 도메인을 이 PC로 바꿀 때는 Cloudflare가 HTTPS를 끝내고, 아웃바운드 터널로 클러스터 Ingress에 넣는다. 그 터널은 아직 없다. 지금 도메인은 Lightsail을 가리킨다.
+집 안의 Ubuntu Mini PC `kmk`가 쿠버네티스 노드 하나다. 그 안에 Django 블로그와 MSA 블로그를 파드로 띄운다. 공인 IP로 포트를 열지 않는다. Cloudflare가 HTTPS를 끝내고, 클러스터 안 커넥터가 아웃바운드로 붙어 Ingress로 넘긴다. `mikysdailylife.com`과 `minkowskim.com`의 공개 호스트는 이 경로로 열린다.
 
 ```mermaid
 flowchart LR
   browser[브라우저]
   cf[Cloudflare HTTPS]
-  lightsail[Lightsail 기존 서버]
-  tunnel[cloudflared 아직 없음]
+  tunnel[cloudflared]
   ingress[ingress-nginx]
   django[Django 블로그]
   msa[MSA 블로그]
 
   browser --> cf
-  cf -.-> lightsail
-  cf -.-> tunnel
+  cf --> tunnel
   tunnel --> ingress
   ingress -->|mikysdailylife.com| django
   ingress -->|minkowskim.com| msa
 ```
 
-점선은 아직 연결하지 않은 경로다. `dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터로 가져오지 않는다.
+`dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터로 가져오지 않는다. 터널 토큰은 클러스터 Secret으로만 두고 git에 넣지 않는다.
 
 ## 호스트
 
@@ -52,11 +50,11 @@ flowchart LR
 | local-path | 이 노드 디스크에 볼륨을 만든다. 다른 노드로 자동 이사하지 않는다 |
 | ingress-nginx | 호스트 이름으로 요청을 서비스에 나눈다. Service 타입은 ClusterIP라 집 밖 IP에 포트를 열지 않는다 |
 
-cloudflared 매니페스트는 `cluster/cloudflared/`에 있다. 파드는 아직 없다. 터널 토큰은 클러스터 Secret으로만 두고 git에 넣지 않는다.
+cloudflared 매니페스트는 `cluster/cloudflared/`에 있다. 커넥터 파드가 클러스터 안에서 아웃바운드로 붙어 있다. 터널 토큰은 클러스터 Secret으로만 두고 git에 넣지 않는다. SSH용 터널과는 토큰을 나누어 둔다.
 
 ## Django 블로그
 
-네임스페이스 `django-blog`. 도메인 예정은 `mikysdailylife.com`, `www.mikysdailylife.com`. 소스 위치는 `WebServer/DjangoBlog/Django`.
+네임스페이스 `django-blog`. 공개 도메인은 `mikysdailylife.com`, `www.mikysdailylife.com`. 소스 위치는 `WebServer/DjangoBlog/Django`.
 
 파드 1개 안에 컨테이너가 둘이다.
 
@@ -74,7 +72,7 @@ cloudflared 매니페스트는 `cluster/cloudflared/`에 있다. 파드는 아�
 
 ## MSA 블로그
 
-네임스페이스 `msa-blog`. 도메인 예정은 `minkowskim.com`, `www.minkowskim.com`. 소스 위치는 `WebServer/MSABlog`.
+네임스페이스 `msa-blog`. 공개 도메인은 `minkowskim.com`, `www.minkowskim.com`. 소스 위치는 `WebServer/MSABlog`.
 
 Ingress가 경로를 나눈다.
 

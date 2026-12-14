@@ -2,7 +2,9 @@
 
 기준일: 2026-12-03. 대상은 Ubuntu Mini PC 1대이고, 방식은 관리형 클러스터나 배포판 쿠버네티스가 아니라 `kubeadm` + `containerd` + CNCF 업스트림 컴포넌트다. Kubespray 는 노드가 여러 대일 때 Ansible 재고 관리가 이득이다. 지금은 호스트가 하나이므로 kubeadm 이 맞고, 나중에 워커는 `kubeadm join` 으로 붙인다.
 
-이 문서를 실행하는 곳은 Mini PC다. 이 레포를 편집 중인 워크스테이션이 Mini PC가 아니면, 레포를 Mini PC로 클론한 뒤 거기서 명령한다. Lightsail SSH 배포 워크플로는 컷오버가 끝나기 전에 끄지 않는다.
+이 문서를 실행하는 곳은 Mini PC다. 이 레포를 편집 중인 워크스테이션이 Mini PC가 아니면, 레포를 Mini PC로 클론한 뒤 거기서 명령한다.
+
+`mikysdailylife.com`, `www.mikysdailylife.com`, `minkowskim.com`, `www.minkowskim.com`은 Mini PC에서 열려 있다. 6절은 그때의 이전 절차와 롤백 기록이다. `dev.minkowskim.com`과 `observe.minkowskim.com`은 이 클러스터에 없다.
 
 ## 0. 이미 확인된 운영 형태
 

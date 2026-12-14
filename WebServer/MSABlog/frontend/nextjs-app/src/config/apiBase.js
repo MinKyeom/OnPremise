@@ -47,6 +47,30 @@ function browserLocalGatewayOverride(resolvedApiBase) {
   return null;
 }
 
+/**
+ * 공개 사이트에서는 빌드에 박힌 주소가 달라도 지금 페이지와 같은 오리진을 쓴다.
+ * Ingress 가 /api, /auth, /user, /chat 을 게이트웨이로 넘긴다.
+ * 집 안 IP(예: 192.168.10.4:30085)나 http 주소는 HTTPS 페이지에서 막힌다.
+ */
+function pageOriginIfConfiguredHostDiffers(configured) {
+  if (typeof window === "undefined") return null;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return null;
+
+  const raw = strip(configured);
+  if (!raw) return window.location.origin;
+  try {
+    const u = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    if (u.hostname !== host) return window.location.origin;
+    if (window.location.protocol === "https:" && u.protocol !== "https:") {
+      return window.location.origin;
+    }
+  } catch {
+    return window.location.origin;
+  }
+  return null;
+}
+
 function withBrowserOverride(internal, pub, pickPub) {
   const p = strip(pickPub);
   if (typeof window === "undefined") {
@@ -54,6 +78,8 @@ function withBrowserOverride(internal, pub, pickPub) {
   }
   const local = browserLocalGatewayOverride(p);
   if (local) return local;
+  const pageOrigin = pageOriginIfConfiguredHostDiffers(p);
+  if (pageOrigin) return pageOrigin;
   return p || internal || devFallback();
 }
 
@@ -101,13 +127,16 @@ export function chatHttpUrl() {
     const g = gatewayBaseUrl();
     return g ? `${g}/chat` : "";
   }
-  const explicit = (process.env.NEXT_PUBLIC_CHATBOT_API_URL || "").trim();
-  if (explicit) {
-    const e = explicit.replace(/\/$/, "");
-    const local = browserLocalGatewayOverride(e);
-    if (local) return `${local}/chat`;
-    return e;
-  }
+  const explicit = strip(process.env.NEXT_PUBLIC_CHATBOT_API_URL || "");
+  const local = browserLocalGatewayOverride(explicit);
+  if (local) return `${local}/chat`;
+  const pageOrigin = pageOriginIfConfiguredHostDiffers(
+    explicit ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      ""
+  );
+  if (pageOrigin) return `${pageOrigin}/chat`;
+  if (explicit) return explicit;
   const g = gatewayBaseUrl();
   return g ? `${g}/chat` : "";
 }

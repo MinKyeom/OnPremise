@@ -1,5 +1,5 @@
 import axios from "axios";
-import { postServiceBaseUrl, authServiceBaseUrl } from "../../config/apiBase";
+import { postServiceBaseUrl } from "../../config/apiBase";
 
 /** CS Notes는 콘텐츠 도메인 → post-service (/api/cs) */
 const csAxios = axios.create({ withCredentials: true });
@@ -8,61 +8,6 @@ csAxios.interceptors.request.use((config) => {
   if (b) config.baseURL = b;
   return config;
 });
-
-let isRefreshing = false;
-let pendingRequests = [];
-
-const flushPending = (error) => {
-  pendingRequests.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve();
-  });
-  pendingRequests = [];
-};
-
-csAxios.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config || {};
-    if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
-    }
-    if (typeof window !== "undefined") {
-      try {
-        if (sessionStorage.getItem("auth_logout")) {
-          return Promise.reject(error);
-        }
-      } catch (_) {}
-    }
-
-    originalRequest._retry = true;
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        pendingRequests.push({
-          resolve: () => resolve(csAxios(originalRequest)),
-          reject,
-        });
-      });
-    }
-
-    isRefreshing = true;
-    try {
-      await axios.post(`${authServiceBaseUrl()}/auth/refresh`, {}, { withCredentials: true });
-      flushPending(null);
-      return csAxios(originalRequest);
-    } catch (refreshError) {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("currentUserId");
-        localStorage.removeItem("currentUserNickname");
-      }
-      flushPending(refreshError);
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
-  }
-);
 
 /** Server Component / SSR */
 export async function fetchCsSummary(options = {}) {

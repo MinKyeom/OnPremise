@@ -18,35 +18,19 @@ export const setOnUnauthorized = (fn) => {
 authAxios.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      // 로그아웃 중(또는 로그아웃 직후)에는 refresh 재발급 경쟁조건을 막기 위해 refresh 시도를 스킵합니다.
-      if (typeof window !== "undefined") {
-        try {
-          if (sessionStorage.getItem("auth_logout")) {
-            onUnauthorized();
-            return Promise.reject(error);
-          }
-        } catch (_) {
-          // sessionStorage 접근 실패 시에는 원래 로직대로 진행
-        }
-      }
-
-      const originalRequest = error.config;
-      if (!originalRequest._retry) {
-        originalRequest._retry = true;
-        try {
-          await authAxios.post("/auth/refresh");
-          return authAxios(originalRequest);
-        } catch (refreshError) {
-          // 리프레시 실패 시 로그아웃 처리
-          onUnauthorized();
-          if (typeof window !== "undefined") {
-            localStorage.removeItem("currentUserId");
-            localStorage.removeItem("currentUserNickname");
-          }
-        }
-      }
+    if (error.response?.status !== 401) {
+      return Promise.reject(error);
     }
+    const requestUrl = String(error.config?.url || "");
+    // 로그인 실패와 로그아웃 요청은 세션 종료로 처리하지 않는다.
+    if (
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/signup") ||
+      requestUrl.includes("/auth/logout")
+    ) {
+      return Promise.reject(error);
+    }
+    onUnauthorized();
     return Promise.reject(error);
   }
 );
@@ -81,7 +65,11 @@ export const getAuthUser = () => {
  */
 export const loginUser = async ({ username, password }) => {
   const response = await authAxios.post("/auth/login", { username, password });
-  const { id, username: name } = response.data;
+  const data = response.data;
+  if (!data || typeof data !== "object" || !data.id) {
+    throw new Error("Log in failed. Check your username and password.");
+  }
+  const { id, username: name } = data;
   if (id) {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("auth_logout");

@@ -7,7 +7,6 @@ import {
   setOnUnauthorized,
   extendSession,
   fetchAuthMe,
-  refreshSession,
   logoutUser,
 } from "../services/api/auth";
 import { fetchMe } from "../services/api/user";
@@ -21,7 +20,22 @@ export const useAuth = () => useContext(AuthContext);
 const ACCESS_SESSION_MS = 30 * 60 * 1000;
 /** 만료 5분 전(연장 없을 때) 알림 1회 */
 const WARN_REMAINING_MS = 5 * 60 * 1000;
-const SESSION_TICK_MS = 30 * 1000;
+const SESSION_TICK_MS = 15 * 1000;
+const SESSION_ENDS_KEY = "auth_session_ends_at";
+
+function readSessionEndsAt() {
+  if (typeof window === "undefined") return 0;
+  const value = Number(localStorage.getItem(SESSION_ENDS_KEY));
+  return Number.isFinite(value) ? value : 0;
+}
+
+function writeSessionEndsAt(timestamp) {
+  localStorage.setItem(SESSION_ENDS_KEY, String(timestamp));
+}
+
+function clearSessionEndsAt() {
+  localStorage.removeItem(SESSION_ENDS_KEY);
+}
 
 export const AuthProvider = ({ children }) => {
   const router = useRouter();
@@ -34,13 +48,24 @@ export const AuthProvider = ({ children }) => {
   });
   const [isAuthInitialized, setIsAuthInitialized] = useState(false);
   const [sessionExpiringSoon, setSessionExpiringSoon] = useState(false);
+  const [sessionEndsAt, setSessionEndsAt] = useState(0);
   const sessionTimerRef = useRef(null);
   const sessionEndsAtRef = useRef(0);
   const warnShownRef = useRef(false);
+  const endingSessionRef = useRef(false);
+  const manualLogoutRef = useRef(() => {});
+  const routerRef = useRef(router);
+  const showToastRef = useRef(showToast);
+  routerRef.current = router;
+  showToastRef.current = showToast;
 
   const resetSessionDeadline = useCallback(() => {
-    sessionEndsAtRef.current = Date.now() + ACCESS_SESSION_MS;
+    const endsAt = Date.now() + ACCESS_SESSION_MS;
+    writeSessionEndsAt(endsAt);
+    sessionEndsAtRef.current = endsAt;
+    setSessionEndsAt(endsAt);
     warnShownRef.current = false;
+    endingSessionRef.current = false;
     setSessionExpiringSoon(false);
   }, []);
 
@@ -48,10 +73,12 @@ export const AuthProvider = ({ children }) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("currentUserId");
       localStorage.removeItem("currentUserNickname");
+      clearSessionEndsAt();
       sessionStorage.setItem("auth_logout", "1");
     }
     sessionEndsAtRef.current = 0;
     warnShownRef.current = false;
+    endingSessionRef.current = false;
     setSessionExpiringSoon(false);
     if (sessionTimerRef.current) {
       clearInterval(sessionTimerRef.current);
@@ -59,9 +86,29 @@ export const AuthProvider = ({ children }) => {
     }
     setAuthState({ isAuthenticated: false, id: null, nickname: null, isAdmin: false });
   };
+  manualLogoutRef.current = manualLogout;
+
+  const endSession = useCallback(async () => {
+    if (endingSessionRef.current) return;
+    endingSessionRef.current = true;
+    try {
+      await logoutUser();
+    } catch (_) {
+      /* 쿠키 삭제가 실패해도 화면 세션은 끊는다 */
+    }
+    manualLogoutRef.current();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth:session-ended"));
+      try {
+        routerRef.current.refresh();
+      } catch (_) {
+        /* ignore */
+      }
+    }
+  }, []);
 
   useEffect(() => {
-    setOnUnauthorized(manualLogout);
+    setOnUnauthorized(() => manualLogoutRef.current());
   }, []);
 
   const fetchAndApplySessionUser = async () => {
@@ -82,7 +129,7 @@ export const AuthProvider = ({ children }) => {
     return false;
   };
 
-  /** 로그인 유지 중: 남은 시간이 5분 이하가 되면 토스트·배너 1회, 만료 시 자동 로그아웃 (자동 연장 없음) */
+  /** 로그인 유지 중: 저장된 만료 시각만 본다. 화면 이동으로 30분을 다시 주지 않는다. */
   useEffect(() => {
     if (!authState.isAuthenticated) {
       if (sessionTimerRef.current) {
@@ -91,49 +138,50 @@ export const AuthProvider = ({ children }) => {
       }
       return undefined;
     }
-    resetSessionDeadline();
-    if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
-    sessionTimerRef.current = setInterval(async () => {
-      const now = Date.now();
-      const end = sessionEndsAtRef.current;
+
+    const stored = sessionEndsAt || readSessionEndsAt();
+    if (stored && stored <= Date.now()) {
+      endSession();
+      return undefined;
+    }
+    if (!stored) return undefined;
+    sessionEndsAtRef.current = stored;
+
+    const tick = () => {
+      const end = readSessionEndsAt();
       if (!end) return;
-      const remaining = end - now;
+      const remaining = end - Date.now();
       if (remaining <= 0) {
         if (sessionTimerRef.current) {
           clearInterval(sessionTimerRef.current);
           sessionTimerRef.current = null;
         }
-        try {
-          await logoutUser();
-        } catch (_) {
-          /* ignore */
-        }
-        manualLogout();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("auth:session-ended"));
-          try {
-            router.refresh();
-          } catch (_) {
-            /* ignore */
-          }
-        }
+        endSession();
         return;
       }
       if (remaining <= WARN_REMAINING_MS && !warnShownRef.current) {
         warnShownRef.current = true;
         setSessionExpiringSoon(true);
-        showToast({
+        showToastRef.current({
           message:
             "로그인 세션 만료까지 약 5분 남았습니다. 상단에서 세션 연장(Extend session)을 눌러 주세요.",
           type: "warning",
           durationMs: 10000,
         });
       }
-    }, SESSION_TICK_MS);
+    };
+
+    tick();
+    sessionTimerRef.current = setInterval(tick, SESSION_TICK_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [authState.isAuthenticated, resetSessionDeadline, showToast, router]);
+  }, [authState.isAuthenticated, sessionEndsAt, endSession]);
 
   useEffect(() => {
     const initializeAuth = async () => {
@@ -143,19 +191,32 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
+      const endsAt = readSessionEndsAt();
+      if (endsAt && endsAt <= Date.now()) {
+        try {
+          await logoutUser();
+        } catch (_) {
+          /* ignore */
+        }
+        manualLogoutRef.current();
+        setIsAuthInitialized(true);
+        return;
+      }
+
       const localUser = getAuthUser();
-      if (localUser.isAuthenticated) {
+      if (localUser.isAuthenticated && endsAt > Date.now()) {
         setAuthState(localUser);
       }
 
       try {
-        let resolved = await fetchAndApplySessionUser();
+        const resolved = await fetchAndApplySessionUser();
         if (!resolved) {
-          await refreshSession();
-          resolved = await fetchAndApplySessionUser();
+          manualLogoutRef.current();
+        } else if (!readSessionEndsAt()) {
+          resetSessionDeadline();
+        } else {
+          sessionEndsAtRef.current = readSessionEndsAt();
         }
-        if (resolved) resetSessionDeadline();
-        if (!resolved && !localUser.isAuthenticated) manualLogout();
       } catch (error) {
         const status = error?.response?.status;
         if (status === 401 || status === 403) {
@@ -189,10 +250,12 @@ export const AuthProvider = ({ children }) => {
       nickname: user.nickname ?? user.username ?? "",
       isAdmin,
     };
-    setAuthState(state);
-    resetSessionDeadline();
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("auth_logout");
+    }
+    resetSessionDeadline();
+    setAuthState(state);
+    if (typeof window !== "undefined") {
       localStorage.setItem("currentUserId", user.id);
       localStorage.setItem("currentUserNickname", state.nickname);
     }
@@ -200,12 +263,7 @@ export const AuthProvider = ({ children }) => {
 
   const extendSessionManually = async () => {
     try {
-      try {
-        await extendSession();
-      } catch (_) {
-        await refreshSession();
-        await extendSession();
-      }
+      await extendSession();
       resetSessionDeadline();
       return true;
     } catch (e) {

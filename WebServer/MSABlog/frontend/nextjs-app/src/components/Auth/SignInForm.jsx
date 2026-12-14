@@ -33,7 +33,11 @@ export default function SignInForm() {
         next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
       router.push(safe);
     } catch (error) {
-      showToast({ message: error.message || "Log in failed. Check your username and password.", type: "error" });
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        "Log in failed. Check your username and password.";
+      showToast({ message, type: "error" });
       console.error(error);
     } finally {
       setLoading(false);
