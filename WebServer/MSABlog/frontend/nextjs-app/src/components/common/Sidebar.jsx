@@ -13,7 +13,7 @@ import {
 } from "../../services/api/categories-tags";
 import SearchBar from "../Search/SearchBar";
 import VisitorStats from "./VisitorStats";
-import { chooseArchiveBook, reopenArchive } from "../archive/archiveEntry";
+import { chooseArchiveBook, reopenArchive, sealArchiveEntered } from "../archive/archiveEntry";
 
 export default function Sidebar({ isSidebarOpen, closeSidebar }) {
   const { isAuthenticated, nickname, isAdmin, manualLogout } = useAuth();
@@ -60,6 +60,7 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
 
   const leaveShelf = (href) => {
     if (document.body.classList.contains("archive-open")) chooseArchiveBook(href);
+    else sealArchiveEntered();
     closeSidebar();
   };
 

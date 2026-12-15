@@ -172,6 +172,37 @@ body.dark-mode .session-expiry-banner__extend {
   background: var(--color-secondary);
 }
 
+.reading-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.reading-mode-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  padding: 0 8px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.reading-mode-toggle button[aria-pressed="true"] {
+  background: var(--color-text-main);
+  color: var(--color-primary);
+}
+
+body.archive-open .reading-mode-toggle {
+  display: none;
+}
+
 /* 풀스크린 검색 오버레이: 화면 전체, 검색대 정중앙 */
 .search-overlay-fullscreen {
   position: fixed;

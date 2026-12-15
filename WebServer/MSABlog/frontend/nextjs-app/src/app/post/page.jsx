@@ -72,7 +72,7 @@ export default async function PostListPage({ searchParams }) {
   };
 
   return (
-    <div className="container post-list-page">
+    <div className="container post-list-page library-shelf">
       <header className="list-header" style={{ marginBottom: "clamp(24px, 5vw, 40px)" }}>
         <h1 style={{ marginBottom: "10px" }}>
           {category ? `#${category}` : tag ? `tag: ${tag}` : "All Posts"}

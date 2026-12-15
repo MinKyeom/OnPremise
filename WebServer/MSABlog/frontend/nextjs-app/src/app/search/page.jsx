@@ -45,7 +45,7 @@ function SearchResultsContent() {
   }, [q]);
 
   return (
-    <div className="search-page">
+    <div className="search-page library-shelf">
       <div className="search-page__bar">
         <SearchBar variant="hero" placeholder="Search again..." />
       </div>

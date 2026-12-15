@@ -18,10 +18,25 @@ export function reopenArchive() {
   window.dispatchEvent(new CustomEvent("archive-reopen"));
 }
 
+export function sealArchiveEntered() {
+  if (typeof window === "undefined") return;
+  try {
+    if (window.sessionStorage.getItem(ARCHIVE_KEY) === "1") {
+      document.documentElement.classList.add("archive-entered");
+    }
+  } catch {
+    /* 저장소를 못 읽으면 서고를 그대로 둔다 */
+  }
+}
+
 export function chooseArchiveBook(href) {
   const book = bookForHref(href);
   if (!book || typeof window === "undefined") return false;
   window.sessionStorage.setItem(ARCHIVE_KEY, "1");
+  document.documentElement.classList.add("archive-entered");
+  if (book === "home" && !document.querySelector(".archive-gate.is-turning")) {
+    document.body.classList.remove("archive-open");
+  }
   window.dispatchEvent(new CustomEvent("archive-book-chosen", { detail: { book, href } }));
   return true;
 }

@@ -7,7 +7,9 @@ import { logoutUser } from "../../services/api/auth";
 import { useAuth } from "../../providers/AuthProvider";
 import { useToast } from "../../hooks/useToast";
 import Sidebar from "./Sidebar";
+import { sealArchiveEntered } from "../archive/archiveEntry";
 import HeaderThemeToggle from "./HeaderThemeToggle";
+import ReadingModeToggle from "./ReadingModeToggle";
 import SearchBar from "../Search/SearchBar";
 import "../../styles/Header.css";
 
@@ -146,7 +148,7 @@ export default function Header() {
               ☰
             </button>
 
-            <Link href="/" className="logo-text-header">
+            <Link href="/" className="logo-text-header" onClick={sealArchiveEntered}>
               MinKowskiM
             </Link>
           </div>
@@ -167,6 +169,7 @@ export default function Header() {
               </button>
             </div>
 
+            <ReadingModeToggle />
             <HeaderThemeToggle />
 
             <nav className="header-auth-nav">

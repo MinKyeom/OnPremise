@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme } from "../../providers/ThemeProvider";
 import { ARCHIVE_KEY } from "./archiveEntry";
 import "./ArchiveGate.css";
@@ -45,19 +46,27 @@ const BOOKS = [
   },
 ];
 
+const TURN_MS = 1500;
+
 export default function ArchiveGate() {
   const { isDarkMode } = useTheme();
+  const router = useRouter();
   const rowRef = useRef(null);
   const caseRef = useRef(null);
   const bookRefs = useRef([]);
   const [open, setOpen] = useState(true);
   const [selected, setSelected] = useState(null);
+  const [turning, setTurning] = useState(null);
   const [noteBox, setNoteBox] = useState(null);
   const pulledBeforePress = useRef(false);
+  const turningLock = useRef(false);
+  const enterTimer = useRef(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (window.sessionStorage.getItem(ARCHIVE_KEY) === "1") setOpen(false);
   }, []);
+
+  useEffect(() => () => window.clearTimeout(enterTimer.current), []);
 
   useEffect(() => {
     const onChoose = (event) => {
@@ -83,7 +92,7 @@ export default function ArchiveGate() {
   }, [open]);
 
   useEffect(() => {
-    if (!open || selected == null) {
+    if (!open || selected == null || turning != null) {
       setNoteBox(null);
       return undefined;
     }
@@ -151,9 +160,34 @@ export default function ArchiveGate() {
       row?.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
     };
-  }, [open, selected]);
+  }, [open, selected, turning]);
+
+  const beginEnter = (item) => {
+    if (turningLock.current) return;
+    turningLock.current = true;
+    const go = () => {
+      window.sessionStorage.setItem(ARCHIVE_KEY, "1");
+      if (item.enterHome) {
+        document.querySelector(".archive-gate")?.classList.remove("is-turning");
+        document.documentElement.classList.add("archive-entered");
+        document.body.classList.remove("archive-open");
+        setOpen(false);
+        return;
+      }
+      document.documentElement.classList.add("archive-entered");
+      router.push(item.href);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go();
+      return;
+    }
+    setTurning(BOOKS.indexOf(item));
+    enterTimer.current = window.setTimeout(go, TURN_MS);
+  };
 
   if (!open) return null;
+
+  const turningBook = turning == null ? null : BOOKS[turning];
 
   const scrollRow = (direction) => {
     rowRef.current?.scrollBy({ left: direction * 200, behavior: "smooth" });
@@ -161,7 +195,7 @@ export default function ArchiveGate() {
 
   return (
     <div
-      className={isDarkMode ? "archive-gate is-dark" : "archive-gate is-light"}
+      className={`archive-gate ${isDarkMode ? "is-dark" : "is-light"}${turningBook ? " is-turning" : ""}`}
       role="dialog"
       aria-label="MinKowskiM 서고"
     >
@@ -180,7 +214,7 @@ export default function ArchiveGate() {
           </button>
 
           <div className="archive-case" ref={caseRef}>
-            {noteBox && (
+            {noteBox && turningBook == null && (
               <p
                 id="archive-book-note"
                 className={`archive-note is-${noteBox.side}`}
@@ -203,23 +237,18 @@ export default function ArchiveGate() {
                     aria-describedby={pulled ? "archive-book-note" : undefined}
                     aria-label={`${item.title} 책 뽑기`}
                     onPointerEnter={(event) => {
-                      if (event.pointerType === "touch") return;
+                      if (turningLock.current || event.pointerType === "touch") return;
                       setSelected(index);
                     }}
                     onPointerDown={() => {
+                      if (turningLock.current) return;
                       pulledBeforePress.current = selected === index;
                       setSelected(index);
                     }}
                     onClick={(event) => {
-                      if (!pulledBeforePress.current) {
-                        event.preventDefault();
-                        return;
-                      }
-                      window.sessionStorage.setItem(ARCHIVE_KEY, "1");
-                      if (item.enterHome) {
-                        event.preventDefault();
-                        setOpen(false);
-                      }
+                      event.preventDefault();
+                      if (turningLock.current || !pulledBeforePress.current) return;
+                      beginEnter(item);
                     }}
                   >
                     <span className="archive-book__foil">
@@ -248,6 +277,21 @@ export default function ArchiveGate() {
           </button>
         </div>
       </div>
+      {turningBook && (
+        <div className="archive-turn" aria-hidden="true">
+          <div className="archive-turn__veil" />
+          <div className="archive-turn__book">
+            <div className="archive-turn__back" />
+            <div className="archive-turn__leaf archive-turn__leaf--3" />
+            <div className="archive-turn__leaf archive-turn__leaf--2" />
+            <div className="archive-turn__leaf archive-turn__leaf--1" />
+            <div className={`archive-turn__cover tone-${turningBook.tone}`}>
+              <span className="archive-turn__index">{turningBook.index}</span>
+              <span className="archive-turn__title">{turningBook.title}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

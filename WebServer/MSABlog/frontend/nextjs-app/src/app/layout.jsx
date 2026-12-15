@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Montserrat, Nanum_Myeongjo, Caveat } from "next/font/google"; // Caveat 추가
 
 import { ThemeProvider } from "../providers/ThemeProvider";
+import { ReadingModeProvider } from "../providers/ReadingModeProvider";
 import { AuthProvider } from "../providers/AuthProvider";
 import { ToastProvider } from "../providers/ToastProvider";
 import Header from "../components/common/Header";
@@ -13,6 +14,7 @@ import InkTrail from "../components/common/InkTrail";
 import OAuthCallbackHandler from "../components/Auth/OAuthCallbackHandler";
 // 전역 스타일 임포트
 import "../styles/globals.css";
+import "../styles/LibraryMode.css";
 import "../styles/Header.css"; // 🌟 추가: Header.css 임포트
 import "../components/Chatbot/Chatbot.css";
 import "../styles/Toast.css";
@@ -99,15 +101,17 @@ export const metadata = {
 // 프로바이더를 모아서 렌더링하는 헬퍼 컴포넌트 (Client Component만 포함)
 const ProvidersWrapper = ({ children }) => (
   <ThemeProvider>
-    <InkTrail />
-    <ToastProvider>
-      <AuthProvider>
-        <Suspense fallback={null}>
-          <OAuthCallbackHandler />
-        </Suspense>
-        {children}
-      </AuthProvider>
-    </ToastProvider>
+    <ReadingModeProvider>
+      <InkTrail />
+      <ToastProvider>
+        <AuthProvider>
+          <Suspense fallback={null}>
+            <OAuthCallbackHandler />
+          </Suspense>
+          {children}
+        </AuthProvider>
+      </ToastProvider>
+    </ReadingModeProvider>
   </ThemeProvider>
 );
 
@@ -125,7 +129,7 @@ export default function RootLayout({ children }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              '(function(){try{var s=localStorage.getItem("isDarkMode");var dark=s==null?true:JSON.parse(s);document.body.classList.add(dark?"dark-mode":"light-mode");var p=location.pathname;if(p==="/"||p===""){if(sessionStorage.getItem("msa-archive-entered")==="1"){document.documentElement.classList.add("archive-entered");}else{document.body.classList.add("archive-open");}}}catch(e){}})();',
+              '(function(){try{var s=localStorage.getItem("isDarkMode");var dark=s==null?true:JSON.parse(s);document.body.classList.add(dark?"dark-mode":"light-mode");if(localStorage.getItem("msaReadingMode")==="library"){document.documentElement.classList.add("reading-library");}if(sessionStorage.getItem("msa-archive-entered")==="1"){document.documentElement.classList.add("archive-entered");}else if(location.pathname==="/"||location.pathname===""){document.body.classList.add("archive-open");}}catch(e){}})();',
           }}
         />
         <ProvidersWrapper>

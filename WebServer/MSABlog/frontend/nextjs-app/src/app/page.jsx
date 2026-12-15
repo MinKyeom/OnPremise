@@ -162,7 +162,7 @@ export default async function HomePage() {
         </section>
 
       {/* 2. 최신 포스트 섹션 */}
-      <section className="latest-posts-section">
+      <section className="latest-posts-section library-shelf">
         {/* 🌟 UI 텍스트 한국어 우선 */}
         <h2 className="section-title">Recent Posts</h2>
         {/* <h2 className="section-title cursive-title">Recent Post</h2> */}
@@ -180,7 +180,7 @@ export default async function HomePage() {
       </section>
 
       {/* 3. Popular Posts (by view count, top 6) */}
-      <section className="category-section popular-posts-section">
+      <section className="category-section popular-posts-section library-shelf">
         <h2 className="section-title">Popular Posts</h2>
         {popularPosts.length > 0 ? (
           <div className="post-list post-list-popular">

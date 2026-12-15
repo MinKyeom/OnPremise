@@ -26,7 +26,7 @@ export default function RelatedPosts({ postId }) {
 
   return (
     <section
-      className="related-posts"
+      className="related-posts library-shelf"
       style={{
         marginTop: "2.5rem",
         paddingTop: "1.5rem",
