@@ -8,6 +8,7 @@ import Header from "../components/common/Header";
 import VisitorStats from "../components/common/VisitorStats";
 
 import ChatbotWrapper from "../components/Chatbot/ChatbotWrapper";
+import InkTrail from "../components/common/InkTrail";
 import OAuthCallbackHandler from "../components/Auth/OAuthCallbackHandler";
 // 전역 스타일 임포트
 import "../styles/globals.css";
@@ -89,6 +90,7 @@ export const metadata = {
 // 프로바이더를 모아서 렌더링하는 헬퍼 컴포넌트 (Client Component만 포함)
 const ProvidersWrapper = ({ children }) => (
   <ThemeProvider>
+    <InkTrail />
     <ToastProvider>
       <AuthProvider>
         <OAuthCallbackHandler />

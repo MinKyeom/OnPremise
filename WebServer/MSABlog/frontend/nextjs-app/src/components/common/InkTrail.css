@@ -1,0 +1,14 @@
+.ink-trail {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1200;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-trail {
+    display: none;
+  }
+}

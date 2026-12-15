@@ -43,7 +43,26 @@ restore() {
 }
 trap restore EXIT
 
-sed -i "s/^    newTag:.*/    newTag: ${TAG}/" kustomization.yaml
+# msa-search 는 GHCR 에 없다. 태그를 SHA 로 바꾸면 파드가 이미지를 받지 못한다.
+python3 - "${TAG}" <<'PY'
+import pathlib, sys
+tag = sys.argv[1]
+path = pathlib.Path("kustomization.yaml")
+lines = path.read_text().splitlines(keepends=True)
+out = []
+hold_search = False
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("- name:"):
+        hold_search = stripped.endswith("msa-search")
+    if stripped.startswith("newTag:") and not hold_search:
+        indent = line[: len(line) - len(line.lstrip(" "))]
+        newline = "\n" if line.endswith("\n") else ""
+        out.append(f"{indent}newTag: {tag}{newline}")
+    else:
+        out.append(line)
+path.write_text("".join(out))
+PY
 kubectl apply -k .
 
 failed=0
