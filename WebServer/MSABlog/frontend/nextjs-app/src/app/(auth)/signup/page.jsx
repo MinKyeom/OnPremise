@@ -9,7 +9,7 @@ const site = getSiteUrl();
 
 // 🌟 수정: 한국어 우선 SEO 메타데이터 (한국어 우선)
 export const metadata = {
-  title: "Sign up | MinKowskiM",
+  title: "Sign up",
   description: "Create an account on MinKowskiM to write posts and use the chatbot.",
   alternates: {
     canonical: `${site}/signup`,

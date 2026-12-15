@@ -7,8 +7,60 @@
   z-index: 1200;
 }
 
+.ink-trail.is-off {
+  display: none;
+}
+
+.ink-trail-toggle {
+  position: fixed;
+  right: 31px;
+  bottom: 96px;
+  width: 58px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-caveat), "Brush Script MT", cursive;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  z-index: 1300;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ink-trail-toggle span {
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.ink-trail-toggle.is-light {
+  color: #6b6b6b;
+}
+
+.ink-trail-toggle.is-light.is-on,
+.ink-trail-toggle.is-light:hover {
+  color: #111111;
+}
+
+.ink-trail-toggle.is-dark {
+  color: #8d8d8d;
+}
+
+.ink-trail-toggle.is-dark.is-on,
+.ink-trail-toggle.is-dark:hover {
+  color: #f5f5f5;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ink-trail {
+  .ink-trail,
+  .ink-trail-toggle {
     display: none;
   }
 }

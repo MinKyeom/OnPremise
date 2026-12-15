@@ -24,6 +24,7 @@ export default function HeroPathWrite({
   startDelay = 0,
   className = "",
   as: Tag = "h1",
+  label = "",
   maskStrokeWidth = 3,
 }) {
   const svgRef = useRef(null);
@@ -91,9 +92,9 @@ export default function HeroPathWrite({
   return (
     <Tag
       className={`hero-stroke-wrap hero-path-write ${className}`}
-      style={{ margin: 0 }}
-      aria-hidden="false"
+      style={{ margin: 0, position: "relative" }}
     >
+      {label ? <span className="hero-path-label">{label}</span> : null}
       <svg
         ref={svgRef}
         className="hero-stroke-svg hero-path-svg"

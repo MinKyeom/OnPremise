@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTheme } from "../../providers/ThemeProvider";
 import "./InkTrail.css";
 
 const MAX_INK = 360;
+const STORAGE_KEY = "inkTrailEnabled";
+
+function isToggleTarget(event) {
+  const node = event.target;
+  return node instanceof Element && Boolean(node.closest(".ink-trail-toggle"));
+}
 
 function spawnInk(list, x, y, radius) {
   list.push({
@@ -31,98 +37,86 @@ function paintInk(ctx, drop, rgb) {
   ctx.fill();
 }
 
-function makeBranch(angle, length, depth) {
-  const segments = depth === 0 ? 9 : 5;
-  const wobble = [];
-  let heading = angle;
-  for (let i = 0; i < segments; i += 1) {
-    heading += (Math.random() - 0.5) * (depth === 0 ? 0.14 : 0.32);
-    wobble.push(heading);
-  }
-  const twigs = [];
-  if (depth === 0) {
-    for (let i = 2; i < segments - 1; i += 1) {
-      if (Math.random() > 0.62) continue;
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const twigAngle = wobble[i] + side * (0.62 + Math.random() * 0.38);
-      twigs.push({
-        at: (i + 0.2) / segments,
-        spec: makeBranch(twigAngle, length * (0.16 + Math.random() * 0.22), 1),
-      });
-    }
-  }
-  return { length, wobble, twigs };
-}
+const CRYSTAL_PATTERNS = [
+  [
+    { at: 0.36, len: 0.24 },
+    { at: 0.56, len: 0.16 },
+    { at: 0.74, len: 0.1 },
+  ],
+  [
+    { at: 0.32, len: 0.2 },
+    { at: 0.5, len: 0.14 },
+    { at: 0.66, len: 0.1 },
+  ],
+  [
+    { at: 0.42, len: 0.2 },
+    { at: 0.64, len: 0.12 },
+  ],
+];
 
-function makeFrost(x, y, scale, delay) {
-  const turn = Math.random() * Math.PI * 2;
-  const arms = [];
-  const count = 6;
-  for (let i = 0; i < count; i += 1) {
-    const angle = turn + (i * Math.PI) / 3 + (Math.random() - 0.5) * 0.22;
-    const length = (22 + Math.random() * 34) * scale;
-    if (Math.random() < 0.12) continue;
-    arms.push(makeBranch(angle, length, 0));
-  }
+function makeFrost(x, y) {
+  const arm = 14 + Math.random() * 2;
   return {
     x,
     y,
-    arms,
-    growth: -delay,
-    speed: 0.016 + Math.random() * 0.01,
+    turn: Math.random() * Math.PI * 2,
+    arm,
+    branches: CRYSTAL_PATTERNS[Math.floor(Math.random() * CRYSTAL_PATTERNS.length)],
+    growth: 0,
+    speed: 0.011,
     life: 1,
-    decay: 0.0045,
-    bloom: (8 + Math.random() * 6) * scale,
+    decay: 0.0032,
+    bloom: arm * 0.26,
   };
 }
 
-function strokeBranch(ctx, x, y, spec, shown, width, rgb, alpha) {
-  const count = spec.wobble.length;
-  const visible = shown * count;
-  if (visible < 0.15) return;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
+function taperedLine(ctx, x, y, angle, length, width, rgb, alpha) {
+  if (length < 0.6) return;
+  const steps = 4;
   let cx = x;
   let cy = y;
-  const segment = spec.length / count;
-  const last = Math.min(count, Math.ceil(visible));
-  for (let i = 0; i < last; i += 1) {
-    const portion = i < visible - 1 ? 1 : Math.max(visible - i, 0);
-    cx += Math.cos(spec.wobble[i]) * segment * portion;
-    cy += Math.sin(spec.wobble[i]) * segment * portion;
-    ctx.lineTo(cx, cy);
+  let stroke = width;
+  for (let i = 0; i < steps; i += 1) {
+    const nx = x + Math.cos(angle) * length * ((i + 1) / steps);
+    const ny = y + Math.sin(angle) * length * ((i + 1) / steps);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(nx, ny);
+    ctx.lineWidth = stroke;
+    ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+    ctx.stroke();
+    cx = nx;
+    cy = ny;
+    stroke *= 0.93;
   }
-  ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
-  ctx.lineWidth = width;
-  ctx.stroke();
-  spec.twigs.forEach((twig) => {
-    if (shown < twig.at) return;
-    const twigShown = Math.min((shown - twig.at) / (1 - twig.at), 1);
-    const along = twig.at * count;
-    let tx = x;
-    let ty = y;
-    const whole = Math.floor(along);
-    for (let i = 0; i < whole; i += 1) {
-      tx += Math.cos(spec.wobble[i]) * segment;
-      ty += Math.sin(spec.wobble[i]) * segment;
-    }
-    const frac = along - whole;
-    if (spec.wobble[whole] != null) {
-      tx += Math.cos(spec.wobble[whole]) * segment * frac;
-      ty += Math.sin(spec.wobble[whole]) * segment * frac;
-    }
-    strokeBranch(ctx, tx, ty, twig.spec, twigShown, width * 0.65, rgb, alpha * 0.9);
-  });
+}
+
+function paintCrystal(ctx, frost, shown, scale, width, rgb, alpha) {
+  const length = frost.arm * scale * shown;
+  if (length < 1 || alpha <= 0.02) return;
+  for (let i = 0; i < 6; i += 1) {
+    const angle = frost.turn + (i * Math.PI) / 3;
+    taperedLine(ctx, frost.x, frost.y, angle, length, width, rgb, alpha);
+    frost.branches.forEach((branch) => {
+      if (shown < branch.at) return;
+      const grown = Math.min((shown - branch.at) / (1 - branch.at), 1);
+      const bx = frost.x + Math.cos(angle) * frost.arm * scale * branch.at;
+      const by = frost.y + Math.sin(angle) * frost.arm * scale * branch.at;
+      const twig = frost.arm * scale * branch.len * grown;
+      taperedLine(ctx, bx, by, angle + Math.PI / 3, twig, width * 0.78, rgb, alpha * 0.92);
+      taperedLine(ctx, bx, by, angle - Math.PI / 3, twig, width * 0.78, rgb, alpha * 0.92);
+    });
+  }
 }
 
 function paintFrost(ctx, frost, rgb) {
   const shown = Math.max(frost.growth, 0);
   if (shown <= 0 || frost.life <= 0.02) return;
-  const alpha = frost.life * (shown < 0.15 ? shown / 0.15 : 1);
-  const radius = frost.bloom * (0.35 + shown * 1.15);
+  const alpha = frost.life * Math.min(shown / 0.2, 1);
+  const radius = frost.bloom * (0.25 + shown * 0.9);
   const gradient = ctx.createRadialGradient(frost.x, frost.y, 0, frost.x, frost.y, radius);
-  gradient.addColorStop(0, `rgba(${rgb}, ${alpha * 0.22})`);
-  gradient.addColorStop(0.45, `rgba(${rgb}, ${alpha * 0.08})`);
+  gradient.addColorStop(0, `rgba(${rgb}, ${alpha * 0.16})`);
+  gradient.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.05})`);
   gradient.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = gradient;
   ctx.beginPath();
@@ -132,9 +126,9 @@ function paintFrost(ctx, frost, rgb) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  frost.arms.forEach((arm) => {
-    strokeBranch(ctx, frost.x, frost.y, arm, shown, 1.15, rgb, Math.min(alpha * 0.88, 0.9));
-  });
+  const echo = Math.max(shown - 0.12, 0);
+  paintCrystal(ctx, frost, echo, 1, 1.85, rgb, alpha * 0.22);
+  paintCrystal(ctx, frost, shown, 1, 2.35, rgb, Math.min(alpha * 0.92, 0.94));
   ctx.restore();
 }
 
@@ -143,8 +137,13 @@ export default function InkTrail() {
   const { isDarkMode } = useTheme();
   const darkRef = useRef(isDarkMode);
   darkRef.current = isDarkMode;
+  const [enabled, setEnabled] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem(STORAGE_KEY) !== "off";
+  });
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -186,22 +185,12 @@ export default function InkTrail() {
     };
 
     const frostAt = (x, y) => {
-      if (frosts.length > 10) frosts.splice(0, frosts.length - 8);
-      frosts.push(makeFrost(x, y, 1, 0));
-      const seeds = 2 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < seeds; i += 1) {
-        const angle = Math.random() * Math.PI * 2;
-        const distance = 10 + Math.random() * 18;
-        frosts.push(makeFrost(
-          x + Math.cos(angle) * distance,
-          y + Math.sin(angle) * distance,
-          0.45 + Math.random() * 0.25,
-          0.12 + Math.random() * 0.2,
-        ));
-      }
+      if (frosts.length > 6) frosts.splice(0, frosts.length - 4);
+      frosts.push(makeFrost(x, y));
     };
 
     const onMouseDown = (event) => {
+      if (isToggleTarget(event)) return;
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       if (event.button !== 0) return;
       mouse = { x: event.clientX, y: event.clientY };
@@ -216,6 +205,7 @@ export default function InkTrail() {
     };
 
     const onTouchStart = (event) => {
+      if (isToggleTarget(event)) return;
       Array.from(event.changedTouches).forEach((touch) => {
         fingers.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
         frostAt(touch.clientX, touch.clientY);
@@ -244,8 +234,8 @@ export default function InkTrail() {
       const rgb = darkRef.current ? "255,255,255" : "0,0,0";
       for (let i = frosts.length - 1; i >= 0; i -= 1) {
         const frost = frosts[i];
-        frost.growth += frost.speed;
-        if (frost.growth > 1) frost.life -= frost.decay;
+        frost.growth = Math.min(frost.growth + frost.speed, 1);
+        if (frost.growth >= 1) frost.life -= frost.decay;
         if (frost.life <= 0) {
           frosts.splice(i, 1);
           continue;
@@ -284,7 +274,32 @@ export default function InkTrail() {
       window.removeEventListener("touchcancel", onTouchEnd, listen);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [enabled]);
 
-  return <canvas ref={canvasRef} className="ink-trail" aria-hidden="true" />;
+  const toggle = () => {
+    setEnabled((prev) => {
+      const next = !prev;
+      window.localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
+      return next;
+    });
+  };
+
+  return (
+    <>
+      <canvas
+        ref={canvasRef}
+        className={enabled ? "ink-trail" : "ink-trail is-off"}
+        aria-hidden="true"
+      />
+      <button
+        type="button"
+        className={`ink-trail-toggle${enabled ? " is-on" : ""}${isDarkMode ? " is-dark" : " is-light"}`}
+        aria-pressed={enabled}
+        aria-label={enabled ? "Effect On" : "Effect Off"}
+        onClick={toggle}
+      >
+        {enabled ? <span>Effect On</span> : <span>Effect Off</span>}
+      </button>
+    </>
+  );
 }

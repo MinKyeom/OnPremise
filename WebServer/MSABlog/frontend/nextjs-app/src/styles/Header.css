@@ -109,6 +109,12 @@ body.dark-mode .session-expiry-banner__extend {
   padding: 5px 10px !important;
 }
 
+.cursive-item.sidebar-go-library {
+  font-weight: 700 !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
 /* 테마 토글: 오른쪽 그룹에서 검색과 동일한 원형 히트 영역 */
 .header-right-group .global-theme-toggle {
   background: none !important;

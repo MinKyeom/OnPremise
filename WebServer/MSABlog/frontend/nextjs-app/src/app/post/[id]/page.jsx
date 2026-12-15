@@ -11,6 +11,32 @@ import "../../../styles/globals.css";
 import { notFound } from "next/navigation";
 import { getSiteUrl } from "../../../config/site";
 
+function plainExcerpt(content, max = 160) {
+  const text = (content || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/[*_~>|-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return "MinKowskiM의 글입니다.";
+  return text.length > max ? `${text.slice(0, max).trim()}…` : text;
+}
+
+function absoluteMedia(url, site) {
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${site}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+function socialImage(url, site) {
+  const abs = absoluteMedia(url, site);
+  if (abs && !/\.svg(?:$|\?)/i.test(abs)) return abs;
+  return `${site}/og.png`;
+}
+
 // 날짜 포맷팅 헬퍼 함수
 const formatDate = (dateString) => {
   // 🌟 수정: 한국어 포맷으로 변경
@@ -42,32 +68,44 @@ export async function generateMetadata({ params }) {
     return {
       title: "Post not found",
       description: "The requested post could not be found.",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  if (post.draft) {
+    return {
+      title: post.title || "Draft",
+      robots: { index: false, follow: false },
     };
   }
 
   const title = post.title || "Untitled";
-  const description = post.content
-    ? post.content.substring(0, 150) + "..."
-    : "Read more about this post.";
-
-  const canonicalUrl = `${getSiteUrl()}/post/${post.id}`;
+  const description = plainExcerpt(post.content);
+  const site = getSiteUrl();
+  const canonicalUrl = `${site}/post/${post.id}`;
+  const image = socialImage(post.cardCoverImageUrl, site);
   return {
     title,
     description,
     keywords: [...(post.tagNames || []), post.categoryName].filter(Boolean),
     alternates: {
       canonical: canonicalUrl,
-      languages: { ko: canonicalUrl, en: canonicalUrl, "x-default": canonicalUrl },
     },
     openGraph: {
       title,
       description,
       url: canonicalUrl,
       type: "article",
-      locale: "ko_KR",
-      alternateLocale: ["en_US"],
+      publishedTime: post.createdAt,
+      modifiedTime: post.updatedAt || post.createdAt,
+      ...(image ? { images: [{ url: image, alt: title }] } : {}),
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
     robots: { index: true, follow: true },
   };
 }
@@ -77,23 +115,35 @@ export default async function PostDetailPage({ params }) {
   const post = await getPost(postId);
 
   if (!post) {
-    // 포스트가 없을 경우 Next.js의 404 페이지를 표시
     notFound();
   }
 
   // 포스트 작성자 ID
   const postAuthorId = post.authorId;
+  const site = getSiteUrl();
+  const canonicalUrl = `${site}/post/${post.id}`;
+  const description = plainExcerpt(post.content);
+  const image = socialImage(post.cardCoverImageUrl, site);
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title || "Untitled",
-    description: (post.content || "").substring(0, 160) + "...",
+    description,
     datePublished: post.createdAt,
     dateModified: post.updatedAt || post.createdAt,
-    author: { "@type": "Person", name: post.authorNickname || "MinKowskiM" },
-    url: `${getSiteUrl()}/post/${post.id}`,
-    publisher: { "@type": "Organization", name: "MinKowskiM" },
+    author: {
+      "@type": "Person",
+      name: post.authorNickname || "MinKowskiM",
+      url: `${site}/about`,
+    },
+    url: canonicalUrl,
+    mainEntityOfPage: canonicalUrl,
+    ...(image ? { image } : {}),
+    ...(post.categoryName ? { articleSection: post.categoryName } : {}),
+    keywords: (post.tagNames || []).join(", ") || undefined,
+    publisher: { "@type": "Organization", name: "MinKowskiM", url: site },
+    isPartOf: { "@type": "Blog", name: "MinKowskiM", url: `${site}/post` },
   };
 
   return (

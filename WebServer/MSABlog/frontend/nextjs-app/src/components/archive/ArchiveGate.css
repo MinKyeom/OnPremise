@@ -1,0 +1,399 @@
+body.archive-open .main-content-container {
+  max-width: none;
+  width: 100%;
+  padding: 0;
+}
+
+body.archive-open .homepage-container,
+body.archive-open .main-footer {
+  display: none;
+}
+
+html.archive-entered .archive-gate {
+  display: none;
+}
+
+.archive-gate {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 76px);
+  width: 100%;
+  padding: 36px 24px 64px;
+  overflow: visible;
+}
+
+.archive-gate__veil {
+  position: absolute;
+  inset: 0;
+}
+
+.archive-gate__panel {
+  position: relative;
+  width: min(1240px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.archive-gate__name {
+  margin: 0;
+  font-family: var(--font-caveat), "Brush Script MT", cursive;
+  font-size: clamp(3.2rem, 7vw, 4.6rem);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+}
+
+.archive-stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.archive-arrow {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-primary);
+  color: var(--color-text-main);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.archive-arrow:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+
+.archive-case {
+  position: relative;
+  min-width: 0;
+}
+
+.archive-books {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(22px, 3vw, 40px);
+  min-height: calc(clamp(320px, 48vh, 460px) + 90px);
+  padding: 78px clamp(28px, 6vw, 88px) 12px;
+  overflow-x: scroll;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: auto;
+  scrollbar-color: #111111 #e4e4e4;
+}
+
+.archive-books::-webkit-scrollbar {
+  height: 12px;
+}
+
+.archive-books::-webkit-scrollbar-track {
+  background: #e4e4e4;
+}
+
+.archive-books::-webkit-scrollbar-thumb {
+  background: #111111;
+  border: 2px solid #e4e4e4;
+  border-radius: 8px;
+}
+
+.archive-plank {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: inline-size;
+  background: linear-gradient(180deg, #f7f4ee 0 12%, #e6dfd2 12% 86%, #cfc6b6 86% 100%);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.12);
+}
+
+.archive-shelf__name {
+  margin: 0;
+  max-width: 100%;
+  padding-inline: 16px;
+  font-family: var(--font-family-cursive), var(--font-caveat), Caveat, cursive;
+  font-size: clamp(0.95rem, 4.2cqi, 1.9rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #2a241c;
+  pointer-events: none;
+}
+
+.archive-book {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  flex: 0 0 clamp(84px, 9vw, 118px);
+  width: clamp(84px, 9vw, 118px);
+  height: clamp(320px, 48vh, 460px);
+  padding: 22px 0 18px;
+  border: 0;
+  border-radius: 3px 4px 1px 1px;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transform-origin: 50% 100%;
+  transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.38s ease;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.archive-book.is-pulled {
+  transform: translateY(-46px) rotate(-4deg);
+  z-index: 2;
+  box-shadow: 12px 22px 24px rgba(0, 0, 0, 0.28);
+}
+
+.archive-book__foil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  gap: 10px;
+}
+
+.archive-book__index,
+.archive-book__title {
+  writing-mode: vertical-rl;
+  font-family: var(--font-myeongjo), "Nanum Myeongjo", serif;
+  letter-spacing: 0.06em;
+}
+
+.archive-book__index {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.archive-book__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.archive-book__rule {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.archive-book__pages {
+  position: absolute;
+  top: 6px;
+  right: -8px;
+  bottom: 6px;
+  width: 9px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #f7f4ee 0 1px,
+    #ddd6c8 1px 2px
+  );
+  transform: perspective(80px) rotateY(48deg);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.archive-book.is-pulled .archive-book__pages {
+  opacity: 1;
+}
+
+.archive-note {
+  position: absolute;
+  z-index: 4;
+  width: 196px;
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-myeongjo), "Nanum Myeongjo", serif;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.archive-note.is-right {
+  border-radius: 2px 14px 14px 14px;
+}
+
+.archive-note.is-left {
+  border-radius: 14px 2px 14px 14px;
+}
+
+.archive-note::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+}
+
+.archive-note.is-right::after {
+  left: -6px;
+}
+
+.archive-note.is-left::after {
+  right: -6px;
+}
+
+.tone-cream {
+  background: linear-gradient(90deg, #d9cbb4 0 8%, #f3ead7 8% 100%);
+  color: #3a2e22;
+}
+
+.tone-navy {
+  background: linear-gradient(90deg, #16243c 0 8%, #243e66 8% 100%);
+  color: #f4efe4;
+}
+
+.tone-black {
+  background: linear-gradient(90deg, #050505 0 8%, #161616 8% 100%);
+  color: #f4efe4;
+}
+
+.tone-green {
+  background: linear-gradient(90deg, #14261f 0 8%, #234237 8% 100%);
+  color: #f3eee2;
+}
+
+.tone-burgundy {
+  background: linear-gradient(90deg, #4a1d28 0 8%, #7a3142 8% 100%);
+  color: #f6efe6;
+}
+
+.archive-gate.is-light .archive-gate__veil {
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(0, 0, 0, 0.04), transparent 56%),
+    #ffffff;
+}
+
+.archive-gate.is-light .archive-gate__name {
+  color: #111111;
+}
+
+.archive-gate.is-light .archive-note {
+  background: #f7f1e4;
+  color: #111111;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.archive-gate.is-light .archive-note::after {
+  background: #f7f1e4;
+}
+
+.archive-gate.is-dark .archive-gate__veil {
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(255, 255, 255, 0.07), transparent 54%),
+    #000000;
+}
+
+.archive-gate.is-dark .archive-gate__name {
+  color: #f5f5f5;
+}
+
+.archive-gate.is-dark .archive-note {
+  background: #2a2a2a;
+  color: #f5f5f5;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.archive-gate.is-dark .archive-note::after {
+  background: #2a2a2a;
+}
+
+.archive-gate.is-light .archive-plank {
+  background: linear-gradient(180deg, #f4f4f4 0 14%, #d9d9d9 14% 84%, #bdbdbd 84% 100%);
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.12);
+}
+
+.archive-gate.is-light .archive-shelf__name {
+  color: #111111;
+}
+
+.archive-gate.is-light .archive-books {
+  scrollbar-color: #111111 #e4e4e4;
+}
+
+.archive-gate.is-light .archive-books::-webkit-scrollbar-track {
+  background: #e4e4e4;
+}
+
+.archive-gate.is-light .archive-books::-webkit-scrollbar-thumb {
+  background: #111111;
+  border-color: #e4e4e4;
+}
+
+.archive-gate.is-dark .archive-plank {
+  background: linear-gradient(180deg, #4a4a4a 0 14%, #2a2a2a 14% 84%, #141414 84% 100%);
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.55);
+}
+
+.archive-gate.is-dark .archive-shelf__name {
+  color: #f5f5f5;
+}
+
+.archive-gate.is-dark .archive-books {
+  scrollbar-color: #f5f5f5 #2a2a2a;
+}
+
+.archive-gate.is-dark .archive-books::-webkit-scrollbar-track {
+  background: #2a2a2a;
+}
+
+.archive-gate.is-dark .archive-books::-webkit-scrollbar-thumb {
+  background: #f5f5f5;
+  border-color: #2a2a2a;
+}
+
+.archive-gate.is-dark .archive-arrow {
+  background: #141414;
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 720px) {
+  .archive-gate {
+    min-height: calc(100dvh - 68px);
+    padding: 28px 12px 48px;
+    align-items: flex-start;
+  }
+
+  .archive-books {
+    justify-content: flex-start;
+    gap: 16px;
+    min-height: 364px;
+    padding: 72px 16px 12px;
+  }
+
+  .archive-note {
+    width: min(168px, 46vw);
+    font-size: 0.84rem;
+    padding: 10px 12px;
+  }
+
+  .archive-book {
+    flex-basis: 78px;
+    width: 78px;
+    height: 280px;
+  }
+
+  .archive-plank {
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-book {
+    transition: none;
+  }
+}

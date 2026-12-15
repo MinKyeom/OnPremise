@@ -1,8 +1,13 @@
 // app/privacy/page.jsx — 개인정보처리방침
+import { getSiteUrl } from "../../config/site";
+
+const site = getSiteUrl();
+
 export const metadata = {
   title: "개인정보처리방침",
   description:
     "MinKowskiM 블로그의 개인정보 수집·이용·보관 및 파기 방침입니다.",
+  alternates: { canonical: `${site}/privacy` },
 };
 
 export default function PrivacyPage() {

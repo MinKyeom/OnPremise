@@ -10,10 +10,12 @@ import SUBTITLE_PATHS from "../data/textSubtitlePaths.json";
 import "../styles/globals.css";
 import "../styles/HomePage.css";
 import Link from "next/link";
+import ArchiveGate from "../components/archive/ArchiveGate";
 import { getSiteUrl } from "../config/site";
 
 const siteUrl = getSiteUrl();
-const siteUrlSlash = siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`;
+const siteDescription =
+  "A personal log across space and time. MinKowskiM은 개발 글, 소개, CS 노트, 그리고 이 사이트의 구조를 기록합니다.";
 
 // SVG path 필기 순서 후 부제 시작 (textTitlePaths.json 획 개수와 동기화)
 const TOTAL_LOOP = 28;
@@ -25,13 +27,13 @@ const SUBTITLE_START_DELAY =
 
 // 🌟 수정: 한국어 우선 SEO 메타데이터 개선
 export const metadata = {
-  title: "MinKowskiM", // layout.jsx의 템플릿에 따라 '홈 | MinKowskiM'로 표시됨
-  description:
-    "Welcome to MinKowskiM. Explore in-depth posts on development trends and tech stacks.",
-  keywords: ["development", "tech", "blog", "MinKowskiM"],
+  title: {
+    absolute: "MinKowskiM | A personal log across space and time.",
+  },
+  description: siteDescription,
+  keywords: ["MinKowskiM", "development", "tech", "blog", "CS", "MSA"],
   alternates: {
-    canonical: siteUrlSlash,
-    languages: { ko: siteUrlSlash, en: siteUrlSlash, "x-default": siteUrlSlash },
+    canonical: `${siteUrl}/`,
   },
 };
 
@@ -74,19 +76,63 @@ export default async function HomePage() {
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "MinKowskiM",
-    description: "Personal dev blog: backend, frontend, AI/ML.",
-    url: siteUrl,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${siteUrl}/search?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: "MinKowskiM",
+        alternateName: "A personal log across space and time",
+        description: siteDescription,
+        url: siteUrl,
+        inLanguage: ["ko", "en"],
+        publisher: { "@id": `${siteUrl}/#person` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${siteUrl}/search?q={search_term_string}`,
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "Blog",
+        "@id": `${siteUrl}/#blog`,
+        name: "MinKowskiM",
+        description: siteDescription,
+        url: `${siteUrl}/post`,
+        publisher: { "@id": `${siteUrl}/#person` },
+        blogPost: recentPosts.slice(0, 6).map((post) => ({
+          "@type": "BlogPosting",
+          headline: post.title,
+          url: `${siteUrl}/post/${post.id}`,
+          datePublished: post.createdAt,
+        })),
+      },
+      {
+        "@type": "Person",
+        "@id": `${siteUrl}/#person`,
+        name: "MinKowskiM",
+        url: `${siteUrl}/about`,
+        sameAs: ["https://github.com/minkyeom", "https://mikysdailylife.com/"],
+      },
+      {
+        "@type": "ItemList",
+        name: "MinKowskiM library",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", url: siteUrl, description: "처음 들어오는 화면입니다. 최근 글이 모여 있습니다." },
+          { "@type": "ListItem", position: 2, name: "All Posts", url: `${siteUrl}/post`, description: "블로그에 올린 글을 모두 볼 수 있습니다." },
+          { "@type": "ListItem", position: 3, name: "About me", url: `${siteUrl}/about`, description: "이 블로그를 쓰는 사람을 소개합니다." },
+          { "@type": "ListItem", position: 4, name: "CS Notes", url: `${siteUrl}/cs`, description: "면접과 실무에 쓰는 CS 개념을 짧게 정리했습니다." },
+          { "@type": "ListItem", position: 5, name: "System Structure", url: `${siteUrl}/structure`, description: "이 사이트가 어떻게 이루어져 있는지 보여 줍니다." },
+        ],
+      },
+    ],
   };
 
   return (
     <div className="homepage-wrapper">
+      <ArchiveGate />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
       <div className="homepage-container">
         <section className="hero-section">
@@ -97,6 +143,7 @@ export default async function HomePage() {
             startDelay={0}
             className="hero-title"
             as="h1"
+            label="MinKowskiM"
             maskStrokeWidth={3}
           />
           <HeroPathWrite
@@ -106,6 +153,7 @@ export default async function HomePage() {
             startDelay={SUBTITLE_START_DELAY}
             className="hero-subtitle"
             as="p"
+            label="A personal log across space and time."
             maskStrokeWidth={2.6}
           />
           <Link href="/post" className="btn-primary">

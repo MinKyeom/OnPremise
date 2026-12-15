@@ -1,4 +1,5 @@
 // app/layout.jsx (Server Component)
+import { Suspense } from "react";
 import { Montserrat, Nanum_Myeongjo, Caveat } from "next/font/google"; // Caveat 추가
 
 import { ThemeProvider } from "../providers/ThemeProvider";
@@ -46,40 +47,48 @@ const siteUrl = getSiteUrl();
 export const metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "MinKowskiM | Think structurally, live beyond time.",
+    default: "MinKowskiM | A personal log across space and time.",
     template: "%s | MinKowskiM",
   },
   description:
-    "Personal dev blog: backend, frontend, AI/ML. In-depth posts on software development trends and tech stacks.",
+    "A personal log across space and time. MinKowskiM은 개발 글, 소개, CS 노트, 그리고 이 사이트의 구조를 기록합니다.",
   keywords: [
     "MinKowskiM",
     "development blog",
     "Next.js",
     "React",
     "Spring Boot",
+    "CS",
+    "MSA",
     "tech",
-    "software",
   ],
-  alternates: {
-    canonical: siteUrl,
-    languages: { ko: siteUrl, en: siteUrl, "x-default": siteUrl },
-  },
   openGraph: {
-    title: "MinKowskiM | Think structurally, live beyond time.",
-    description: "Personal dev blog: backend, frontend, AI/ML. In-depth posts on software development and tech.",
+    title: "MinKowskiM | A personal log across space and time.",
+    description:
+      "A personal log across space and time. 개발 글, 소개, CS 노트, 시스템 구조를 기록하는 블로그입니다.",
     url: siteUrl,
     siteName: "MinKowskiM",
     type: "website",
     locale: "en_US",
-    alternateLocale: ["ko_KR"],
-    images: [{ url: "/icon.svg", alt: "MinKowskiM" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "MinKowskiM" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "MinKowskiM",
-    description: "Personal dev blog: backend, frontend, AI/ML.",
+    description: "A personal log across space and time.",
+    images: ["/og.png"],
   },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
     icon: [{ url: `${siteUrl}/icon.svg`, type: "image/svg+xml" }, { url: "/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: `${siteUrl}/icon.svg`, type: "image/svg+xml" }, { url: "/icon.svg", type: "image/svg+xml" }],
@@ -93,7 +102,9 @@ const ProvidersWrapper = ({ children }) => (
     <InkTrail />
     <ToastProvider>
       <AuthProvider>
-        <OAuthCallbackHandler />
+        <Suspense fallback={null}>
+          <OAuthCallbackHandler />
+        </Suspense>
         {children}
       </AuthProvider>
     </ToastProvider>
@@ -107,7 +118,16 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${montserrat.variable} ${nanumMyeongjo.variable} ${caveat.variable}`}
     >
+      <head>
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="MinKowskiM for LLMs" />
+      </head>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var s=localStorage.getItem("isDarkMode");var dark=s==null?true:JSON.parse(s);document.body.classList.add(dark?"dark-mode":"light-mode");var p=location.pathname;if(p==="/"||p===""){if(sessionStorage.getItem("msa-archive-entered")==="1"){document.documentElement.classList.add("archive-entered");}else{document.body.classList.add("archive-open");}}}catch(e){}})();',
+          }}
+        />
         <ProvidersWrapper>
           <div className="App">
             <Header />

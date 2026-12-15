@@ -9,10 +9,20 @@ import "../../styles/AboutPage.css";
 
 export const dynamic = "force-dynamic";
 
+const site = getSiteUrl();
+
 export const metadata = {
   title: "CS Notes",
   description:
     "면접·정처기·실무 CS 개념을 포스터 형식으로 요약한 MinKowskiM CS Notes 페이지입니다.",
+  alternates: { canonical: `${site}/cs` },
+  openGraph: {
+    title: "CS Notes",
+    description:
+      "면접·정처기·실무 CS 개념을 포스터 형식으로 요약한 MinKowskiM CS Notes 페이지입니다.",
+    url: `${site}/cs`,
+    type: "article",
+  },
 };
 
 const formatDate = (dateString) => {

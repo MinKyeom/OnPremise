@@ -13,6 +13,7 @@ import {
 } from "../../services/api/categories-tags";
 import SearchBar from "../Search/SearchBar";
 import VisitorStats from "./VisitorStats";
+import { chooseArchiveBook, reopenArchive } from "../archive/archiveEntry";
 
 export default function Sidebar({ isSidebarOpen, closeSidebar }) {
   const { isAuthenticated, nickname, isAdmin, manualLogout } = useAuth();
@@ -51,11 +52,23 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
     loadSidebarData();
   }, [isSidebarOpen]);
 
+  const openLibrary = (event) => {
+    reopenArchive();
+    closeSidebar();
+    if (window.location.pathname === "/") event.preventDefault();
+  };
+
+  const leaveShelf = (href) => {
+    if (document.body.classList.contains("archive-open")) chooseArchiveBook(href);
+    closeSidebar();
+  };
+
   const handleLogout = async () => {
     try {
       await logoutUser();
       manualLogout();
       showToast({ message: "Signed out.", type: "success" });
+      if (document.body.classList.contains("archive-open")) chooseArchiveBook("/");
       closeSidebar();
       router.push("/");
       router.refresh();
@@ -83,7 +96,10 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
 
         <div className="sidebar-content" style={{ flex: 1, overflowY: "auto" }}>
           <div className="sidebar-search-section" style={{ marginBottom: "20px" }}>
-            <SearchBar variant="sidebar" onNavigate={closeSidebar} />
+            <SearchBar
+              variant="sidebar"
+              onNavigate={() => leaveShelf("/search")}
+            />
           </div>
           <div className="sidebar-auth-section" style={{ marginBottom: "25px" }}>
             {isAuthenticated ? (
@@ -91,13 +107,13 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
                 <p>Hello, <strong>{nickname}</strong>!</p>
                 {isAdmin && (
                   <>
-                    <Link href="/post/new" onClick={closeSidebar} className="btn-primary-small" style={{ textAlign: "center", marginTop: "10px", display: "block" }}>
+                    <Link href="/post/new" onClick={() => leaveShelf("/post/new")} className="btn-primary-small" style={{ textAlign: "center", marginTop: "10px", display: "block" }}>
                       ✏️ New post
                     </Link>
-                    <Link href="/about/edit" onClick={closeSidebar} className="btn-secondary-small" style={{ textAlign: "center", marginTop: "8px", display: "block" }}>
+                    <Link href="/about/edit" onClick={() => leaveShelf("/about/edit")} className="btn-secondary-small" style={{ textAlign: "center", marginTop: "8px", display: "block" }}>
                       Edit About
                     </Link>
-                    <Link href="/cs/edit" onClick={closeSidebar} className="btn-secondary-small" style={{ textAlign: "center", marginTop: "8px", display: "block" }}>
+                    <Link href="/cs/edit" onClick={() => leaveShelf("/cs/edit")} className="btn-secondary-small" style={{ textAlign: "center", marginTop: "8px", display: "block" }}>
                       Edit CS Notes
                     </Link>
                   </>
@@ -111,16 +127,21 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
             )}
           </div>
 
+          <div className="sidebar-nav-list" style={{ display: "flex", flexDirection: "column" }}>
+            <Link href="/" onClick={openLibrary} className="cursive-item sidebar-go-library">
+              Go Library
+            </Link>
+          </div>
           <h3 className="sidebar-section-title cursive-title">Navigation</h3>
           <div className="sidebar-nav-list" style={{ marginTop: "10px", display: "flex", flexDirection: "column" }}>
-            <Link href="/" onClick={closeSidebar} className="cursive-item">Home</Link>
-            <Link href="/post" onClick={closeSidebar} className="cursive-item">All Posts</Link>
+            <Link href="/" onClick={() => leaveShelf("/")} className="cursive-item">Home</Link>
+            <Link href="/post" onClick={() => leaveShelf("/post")} className="cursive-item">All Posts</Link>
             {isAuthenticated && (
-              <Link href="/post/drafts" onClick={closeSidebar} className="cursive-item">Draft</Link>
+              <Link href="/post/drafts" onClick={() => leaveShelf("/post/drafts")} className="cursive-item">Draft</Link>
             )}
-            <Link href="/about" onClick={closeSidebar} className="cursive-item">About me</Link>
-            <Link href="/cs" onClick={closeSidebar} className="cursive-item">CS Notes</Link>
-            <Link href="/structure" onClick={closeSidebar} className="cursive-item">System Structure</Link>
+            <Link href="/about" onClick={() => leaveShelf("/about")} className="cursive-item">About me</Link>
+            <Link href="/cs" onClick={() => leaveShelf("/cs")} className="cursive-item">CS Notes</Link>
+            <Link href="/structure" onClick={() => leaveShelf("/structure")} className="cursive-item">System Structure</Link>
           </div>
 
           <h3 className="sidebar-section-title cursive-title">Categories</h3>
@@ -129,7 +150,7 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
               <p>Loading...</p>
             ) : categories.length > 0 ? (
               categories.map((cat) => (
-                <Link key={cat.name} href={`/post?category=${encodeURIComponent(cat.name)}`} onClick={closeSidebar}>
+                <Link key={cat.name} href={`/post?category=${encodeURIComponent(cat.name)}`} onClick={() => leaveShelf(`/post?category=${encodeURIComponent(cat.name)}`)}>
                   • {cat.name} ({cat.postCount})
                 </Link>
               ))
@@ -144,7 +165,7 @@ export default function Sidebar({ isSidebarOpen, closeSidebar }) {
               <p>Loading...</p>
             ) : tags.length > 0 ? (
               tags.map((tag) => (
-                <Link key={tag.name} href={`/post?tag=${tag.name}`} className="tag-badge" onClick={closeSidebar}>
+                <Link key={tag.name} href={`/post?tag=${tag.name}`} className="tag-badge" onClick={() => leaveShelf(`/post?tag=${tag.name}`)}>
                   #{tag.name}
                 </Link>
               ))

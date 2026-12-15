@@ -7,10 +7,20 @@ import "../../styles/AboutPage.css";
 
 export const dynamic = "force-dynamic";
 
+const site = getSiteUrl();
+
 export const metadata = {
   title: "About me",
   description:
     "MinKowskiM 소개 — 백엔드, 프론트엔드, AI/ML과 MSA 블로그를 운영하는 개발자입니다.",
+  alternates: { canonical: `${site}/about` },
+  openGraph: {
+    title: "About me",
+    description:
+      "MinKowskiM 소개 — 백엔드, 프론트엔드, AI/ML과 MSA 블로그를 운영하는 개발자입니다.",
+    url: `${site}/about`,
+    type: "profile",
+  },
 };
 
 const formatDate = (dateString) => {
@@ -70,7 +80,8 @@ export default async function AboutPage() {
             mainEntity: {
               "@type": "Person",
               name: "MinKowskiM",
-              url: getSiteUrl(),
+              url: `${site}/about`,
+              sameAs: ["https://github.com/minkyeom", "https://mikysdailylife.com/"],
             },
           }),
         }}
