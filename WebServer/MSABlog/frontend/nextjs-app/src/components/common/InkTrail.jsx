@@ -4,34 +4,138 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "../../providers/ThemeProvider";
 import "./InkTrail.css";
 
-const MAX_DROPS = 420;
+const MAX_INK = 360;
 
-function spawnDrop(list, x, y, opts) {
+function spawnInk(list, x, y, radius) {
   list.push({
     x,
     y,
-    vx: opts.vx || 0,
-    vy: opts.vy || 0,
-    r: opts.r,
-    grow: opts.grow || 0,
-    life: opts.life ?? 1,
-    decay: opts.decay,
+    r: radius,
+    life: 1,
+    decay: 0.012 + Math.random() * 0.01,
   });
-  if (list.length > MAX_DROPS) list.splice(0, list.length - MAX_DROPS);
+  if (list.length > MAX_INK) list.splice(0, list.length - MAX_INK);
 }
 
-function paintDrop(ctx, drop, rgb) {
+function paintInk(ctx, drop, rgb) {
   const alpha = Math.max(drop.life, 0);
   if (alpha <= 0.01) return;
-  const radius = Math.max(drop.r, 0.5);
+  const radius = Math.max(drop.r, 0.4);
   const gradient = ctx.createRadialGradient(drop.x, drop.y, 0, drop.x, drop.y, radius);
-  gradient.addColorStop(0, `rgba(${rgb}, ${alpha * 0.55})`);
-  gradient.addColorStop(0.42, `rgba(${rgb}, ${alpha * 0.22})`);
+  gradient.addColorStop(0, `rgba(${rgb}, ${alpha * 0.58})`);
+  gradient.addColorStop(0.6, `rgba(${rgb}, ${alpha * 0.14})`);
   gradient.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = gradient;
   ctx.beginPath();
   ctx.arc(drop.x, drop.y, radius, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function makeBranch(angle, length, depth) {
+  const segments = depth === 0 ? 9 : 5;
+  const wobble = [];
+  let heading = angle;
+  for (let i = 0; i < segments; i += 1) {
+    heading += (Math.random() - 0.5) * (depth === 0 ? 0.14 : 0.32);
+    wobble.push(heading);
+  }
+  const twigs = [];
+  if (depth === 0) {
+    for (let i = 2; i < segments - 1; i += 1) {
+      if (Math.random() > 0.62) continue;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const twigAngle = wobble[i] + side * (0.62 + Math.random() * 0.38);
+      twigs.push({
+        at: (i + 0.2) / segments,
+        spec: makeBranch(twigAngle, length * (0.16 + Math.random() * 0.22), 1),
+      });
+    }
+  }
+  return { length, wobble, twigs };
+}
+
+function makeFrost(x, y, scale, delay) {
+  const turn = Math.random() * Math.PI * 2;
+  const arms = [];
+  const count = 6;
+  for (let i = 0; i < count; i += 1) {
+    const angle = turn + (i * Math.PI) / 3 + (Math.random() - 0.5) * 0.22;
+    const length = (22 + Math.random() * 34) * scale;
+    if (Math.random() < 0.12) continue;
+    arms.push(makeBranch(angle, length, 0));
+  }
+  return {
+    x,
+    y,
+    arms,
+    growth: -delay,
+    speed: 0.016 + Math.random() * 0.01,
+    life: 1,
+    decay: 0.0045,
+    bloom: (8 + Math.random() * 6) * scale,
+  };
+}
+
+function strokeBranch(ctx, x, y, spec, shown, width, rgb, alpha) {
+  const count = spec.wobble.length;
+  const visible = shown * count;
+  if (visible < 0.15) return;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  let cx = x;
+  let cy = y;
+  const segment = spec.length / count;
+  const last = Math.min(count, Math.ceil(visible));
+  for (let i = 0; i < last; i += 1) {
+    const portion = i < visible - 1 ? 1 : Math.max(visible - i, 0);
+    cx += Math.cos(spec.wobble[i]) * segment * portion;
+    cy += Math.sin(spec.wobble[i]) * segment * portion;
+    ctx.lineTo(cx, cy);
+  }
+  ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  spec.twigs.forEach((twig) => {
+    if (shown < twig.at) return;
+    const twigShown = Math.min((shown - twig.at) / (1 - twig.at), 1);
+    const along = twig.at * count;
+    let tx = x;
+    let ty = y;
+    const whole = Math.floor(along);
+    for (let i = 0; i < whole; i += 1) {
+      tx += Math.cos(spec.wobble[i]) * segment;
+      ty += Math.sin(spec.wobble[i]) * segment;
+    }
+    const frac = along - whole;
+    if (spec.wobble[whole] != null) {
+      tx += Math.cos(spec.wobble[whole]) * segment * frac;
+      ty += Math.sin(spec.wobble[whole]) * segment * frac;
+    }
+    strokeBranch(ctx, tx, ty, twig.spec, twigShown, width * 0.65, rgb, alpha * 0.9);
+  });
+}
+
+function paintFrost(ctx, frost, rgb) {
+  const shown = Math.max(frost.growth, 0);
+  if (shown <= 0 || frost.life <= 0.02) return;
+  const alpha = frost.life * (shown < 0.15 ? shown / 0.15 : 1);
+  const radius = frost.bloom * (0.35 + shown * 1.15);
+  const gradient = ctx.createRadialGradient(frost.x, frost.y, 0, frost.x, frost.y, radius);
+  gradient.addColorStop(0, `rgba(${rgb}, ${alpha * 0.22})`);
+  gradient.addColorStop(0.45, `rgba(${rgb}, ${alpha * 0.08})`);
+  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(frost.x, frost.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  frost.arms.forEach((arm) => {
+    strokeBranch(ctx, frost.x, frost.y, arm, shown, 1.15, rgb, Math.min(alpha * 0.88, 0.9));
+  });
+  ctx.restore();
 }
 
 export default function InkTrail() {
@@ -47,10 +151,12 @@ export default function InkTrail() {
     if (reduced.matches) return undefined;
 
     const ctx = canvas.getContext("2d");
-    const drops = [];
+    const inks = [];
+    const frosts = [];
     let frame = 0;
     let running = true;
-    const pointer = { x: -999, y: -999, px: -999, py: -999, down: false };
+    const fingers = new Map();
+    let mouse = null;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -64,64 +170,71 @@ export default function InkTrail() {
       const dx = x - px;
       const dy = y - py;
       const dist = Math.hypot(dx, dy);
-      if (dist < 1.5) return;
-      const steps = Math.min(10, Math.ceil(dist / 8));
+      if (dist < 0.8) return;
+      const steps = Math.min(32, Math.max(1, Math.ceil(dist / 2.8)));
       const speed = Math.min(dist, 48);
-      const thick = Math.max(7, 22 - speed * 0.28);
-      for (let i = 0; i < steps; i += 1) {
-        const t = (i + 1) / steps;
-        const jx = (Math.random() - 0.5) * 6;
-        const jy = (Math.random() - 0.5) * 6;
-        spawnDrop(drops, px + dx * t + jx, py + dy * t + jy, {
-          r: thick * (0.55 + Math.random() * 0.7),
-          decay: 0.008 + Math.random() * 0.01,
-        });
-        if (Math.random() < 0.35) {
-          spawnDrop(drops, px + dx * t + jx * 3, py + dy * t + jy * 3, {
-            r: thick * (0.25 + Math.random() * 0.45),
-            decay: 0.014 + Math.random() * 0.016,
-            life: 0.7,
-          });
-        }
+      const thick = Math.max(1.2, 3.1 - speed * 0.03);
+      for (let i = 1; i <= steps; i += 1) {
+        const t = i / steps;
+        spawnInk(
+          inks,
+          px + dx * t + (Math.random() - 0.5) * 0.8,
+          py + dy * t + (Math.random() - 0.5) * 0.8,
+          thick * (0.72 + Math.random() * 0.28),
+        );
       }
     };
 
-    const splash = (x, y) => {
-      spawnDrop(drops, x, y, { r: 18, grow: 1.6, decay: 0.012, life: 1 });
-      spawnDrop(drops, x, y, { r: 8, grow: 2.8, decay: 0.009, life: 0.9 });
-      const count = 16 + Math.floor(Math.random() * 8);
-      for (let i = 0; i < count; i += 1) {
+    const frostAt = (x, y) => {
+      if (frosts.length > 10) frosts.splice(0, frosts.length - 8);
+      frosts.push(makeFrost(x, y, 1, 0));
+      const seeds = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < seeds; i += 1) {
         const angle = Math.random() * Math.PI * 2;
-        const force = 0.6 + Math.random() * 2.4;
-        spawnDrop(drops, x, y, {
-          vx: Math.cos(angle) * force,
-          vy: Math.sin(angle) * force,
-          r: 4 + Math.random() * 14,
-          grow: 0.25 + Math.random() * 0.85,
-          decay: 0.01 + Math.random() * 0.018,
-          life: 0.75 + Math.random() * 0.25,
-        });
+        const distance = 10 + Math.random() * 18;
+        frosts.push(makeFrost(
+          x + Math.cos(angle) * distance,
+          y + Math.sin(angle) * distance,
+          0.45 + Math.random() * 0.25,
+          0.12 + Math.random() * 0.2,
+        ));
       }
     };
 
-    const onMove = (event) => {
-      if (event.pointerType === "touch") return;
-      pointer.px = pointer.x;
-      pointer.py = pointer.y;
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      if (pointer.px < -100) {
-        pointer.px = pointer.x;
-        pointer.py = pointer.y;
-        return;
-      }
-      trail(pointer.x, pointer.y, pointer.px, pointer.py);
+    const onMouseDown = (event) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      if (event.button !== 0) return;
+      mouse = { x: event.clientX, y: event.clientY };
+      frostAt(event.clientX, event.clientY);
     };
 
-    const onDown = (event) => {
-      if (event.pointerType === "touch") return;
-      if (event.button != null && event.button !== 0) return;
-      splash(event.clientX, event.clientY);
+    const onMouseMove = (event) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      const next = { x: event.clientX, y: event.clientY };
+      if (mouse) trail(next.x, next.y, mouse.x, mouse.y);
+      mouse = next;
+    };
+
+    const onTouchStart = (event) => {
+      Array.from(event.changedTouches).forEach((touch) => {
+        fingers.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+        frostAt(touch.clientX, touch.clientY);
+      });
+    };
+
+    const onTouchMove = (event) => {
+      Array.from(event.touches).forEach((touch) => {
+        const next = { x: touch.clientX, y: touch.clientY };
+        const prev = fingers.get(touch.identifier);
+        if (prev) trail(next.x, next.y, prev.x, prev.y);
+        fingers.set(touch.identifier, next);
+      });
+    };
+
+    const onTouchEnd = (event) => {
+      Array.from(event.changedTouches).forEach((touch) => {
+        fingers.delete(touch.identifier);
+      });
     };
 
     const tick = () => {
@@ -129,33 +242,46 @@ export default function InkTrail() {
       frame = window.requestAnimationFrame(tick);
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       const rgb = darkRef.current ? "255,255,255" : "0,0,0";
-      for (let i = drops.length - 1; i >= 0; i -= 1) {
-        const drop = drops[i];
-        drop.x += drop.vx;
-        drop.y += drop.vy;
-        drop.vx *= 0.96;
-        drop.vy *= 0.96;
-        drop.r += drop.grow;
-        drop.grow *= 0.94;
-        drop.life -= drop.decay;
-        if (drop.life <= 0) {
-          drops.splice(i, 1);
+      for (let i = frosts.length - 1; i >= 0; i -= 1) {
+        const frost = frosts[i];
+        frost.growth += frost.speed;
+        if (frost.growth > 1) frost.life -= frost.decay;
+        if (frost.life <= 0) {
+          frosts.splice(i, 1);
           continue;
         }
-        paintDrop(ctx, drop, rgb);
+        paintFrost(ctx, frost, rgb);
+      }
+      for (let i = inks.length - 1; i >= 0; i -= 1) {
+        const drop = inks[i];
+        drop.life -= drop.decay;
+        if (drop.life <= 0) {
+          inks.splice(i, 1);
+          continue;
+        }
+        paintInk(ctx, drop, rgb);
       }
     };
 
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
+    const listen = { passive: true, capture: true };
+    window.addEventListener("pointerdown", onMouseDown, listen);
+    window.addEventListener("pointermove", onMouseMove, listen);
+    window.addEventListener("touchstart", onTouchStart, listen);
+    window.addEventListener("touchmove", onTouchMove, listen);
+    window.addEventListener("touchend", onTouchEnd, listen);
+    window.addEventListener("touchcancel", onTouchEnd, listen);
     window.addEventListener("resize", resize);
     frame = window.requestAnimationFrame(tick);
 
     return () => {
       running = false;
       window.cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerdown", onMouseDown, listen);
+      window.removeEventListener("pointermove", onMouseMove, listen);
+      window.removeEventListener("touchstart", onTouchStart, listen);
+      window.removeEventListener("touchmove", onTouchMove, listen);
+      window.removeEventListener("touchend", onTouchEnd, listen);
+      window.removeEventListener("touchcancel", onTouchEnd, listen);
       window.removeEventListener("resize", resize);
     };
   }, []);
