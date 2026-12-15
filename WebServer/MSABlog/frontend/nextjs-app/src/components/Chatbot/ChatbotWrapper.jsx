@@ -3,11 +3,16 @@
 
 "use client"; 
 
-import { useState } from "react"; 
+import { useEffect, useState } from "react"; 
 import Chatbot from "./Chatbot"; 
 
 const ChatbotWrapper = () => {
   const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.toggle("chatbot-open", isChatOpen);
+    return () => document.body.classList.remove("chatbot-open");
+  }, [isChatOpen]);
 
   // 챗봇 토글 함수
   const toggleChat = () => {

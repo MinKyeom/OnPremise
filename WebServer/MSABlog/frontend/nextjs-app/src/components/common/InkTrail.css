@@ -35,6 +35,10 @@
   overflow: hidden;
 }
 
+body.chatbot-open .ink-trail-toggle {
+  pointer-events: none;
+}
+
 .ink-trail-toggle span {
   white-space: nowrap;
   line-height: 1;
