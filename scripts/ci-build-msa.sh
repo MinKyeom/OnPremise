@@ -94,15 +94,8 @@ build user "${APP}/backend/user-service"
 build post "${APP}/backend/post-service"
 build mail "${APP}/backend/smtp-service"
 build ai "${APP}/backend/fastapi-ai"
-# torch 와 multilingual-e5-small 이 들어 압축 약 900MB 다.
-# GHCR private 용량을 넘기면 레이어 업로드 뒤 manifest 가
-# "error from registry: denied" 로 거절된다. 노드의 containerd 에 직접 넣는다.
-echo "msa-search 는 GHCR 에 푸시하지 않습니다."
-build frontend "${APP}/frontend/nextjs-app" \
-  --build-arg "NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}" \
-  --build-arg "NEXT_PUBLIC_MONITOR_URL=${NEXT_PUBLIC_MONITOR_URL}" \
-  --build-arg "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}" \
-  --build-arg "NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL}" \
-  --build-arg "NEXT_PUBLIC_USER_API_URL=${NEXT_PUBLIC_USER_API_URL}" \
-  --build-arg "NEXT_PUBLIC_POST_API_URL=${NEXT_PUBLIC_POST_API_URL}" \
-  --build-arg "NEXT_PUBLIC_CHATBOT_API_URL=${NEXT_PUBLIC_CHATBOT_API_URL}"
+# 검색 이미지는 약 900MB, 프론트 이미지는 약 370MB 다.
+# 작은 서비스 푸시 뒤에 이 둘을 올리면 GHCR 가
+# "error from registry: denied" 로 manifest 를 거절한다.
+# 노드의 containerd 에 직접 넣는다.
+echo "msa-search, msa-frontend 는 GHCR 에 푸시하지 않습니다."

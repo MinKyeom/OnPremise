@@ -31,7 +31,7 @@ WebServer/MSABlog/k8s/
 
 Dockerfile 이 없으면 해당 워크플로는 빌드와 배포를 건너뛴다. `k8s/` 만 바뀌면 이미지를 다시 빌드하지 않고, 마지막으로 푸시된 `latest` 를 적용한다. 애플리케이션 파일이 바뀌거나 수동 실행하면 그 커밋 SHA 로 빌드한 뒤 그 태그를 배포한다.
 
-`msa-search` 는 torch 와 임베딩 모델 때문에 압축 약 900MB 다. GHCR 에 푸시하면 레이어는 올라가고 manifest 에서 `error from registry: denied` 가 난다. 이 이미지는 호스티드 러너가 푸시하지 않고, 검색 소스가 바뀌거나 워크플로를 수동 실행할 때 Mini PC 가 containerd 에 `latest` 로 넣는다. 배포 태그를 SHA 로 바꿀 때도 검색 이미지 태그는 `latest` 로 둔다.
+`msa-search`(약 900MB) 와 `msa-frontend`(약 370MB) 는 GHCR private 용량을 넘겨 manifest 에서 `error from registry: denied` 가 난다. 이 두 이미지는 호스티드 러너가 푸시하지 않고, 해당 소스가 바뀌거나 워크플로를 수동 실행할 때 Mini PC 가 containerd 에 `latest` 로 넣는다. 배포 태그를 SHA 로 바꿀 때도 이 두 태그는 `latest` 로 둔다.
 
 ## Mini PC 러너
 

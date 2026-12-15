@@ -43,7 +43,7 @@ restore() {
 }
 trap restore EXIT
 
-# msa-search 는 GHCR 에 없다. 태그를 SHA 로 바꾸면 파드가 이미지를 받지 못한다.
+# msa-search 와 msa-frontend 는 GHCR 에 없다. 태그를 SHA 로 바꾸면 파드가 이미지를 받지 못한다.
 python3 - "${TAG}" <<'PY'
 import pathlib, sys
 tag = sys.argv[1]
@@ -54,7 +54,7 @@ hold_search = False
 for line in lines:
     stripped = line.strip()
     if stripped.startswith("- name:"):
-        hold_search = stripped.endswith("msa-search")
+        hold_search = stripped.endswith("msa-search") or stripped.endswith("msa-frontend")
     if stripped.startswith("newTag:") and not hold_search:
         indent = line[: len(line) - len(line.lstrip(" "))]
         newline = "\n" if line.endswith("\n") else ""

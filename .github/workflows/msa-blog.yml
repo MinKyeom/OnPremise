@@ -26,6 +26,7 @@ jobs:
       app: ${{ steps.detect.outputs.app }}
       tag: ${{ steps.tag.outputs.tag }}
       search: ${{ steps.detect.outputs.search }}
+      frontend: ${{ steps.detect.outputs.frontend }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -39,10 +40,12 @@ jobs:
         run: |
           set -euo pipefail
           search=false
+          frontend=false
           if [ ! -f WebServer/MSABlog/backend/gateway-service/Dockerfile ]; then
             echo "source=false" >> "$GITHUB_OUTPUT"
             echo "app=false" >> "$GITHUB_OUTPUT"
             echo "search=false" >> "$GITHUB_OUTPUT"
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
             echo "WebServer/MSABlog/backend/gateway-service/Dockerfile 이 없어 빌드와 배포를 건너뜁니다."
             exit 0
           fi
@@ -50,11 +53,13 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
             echo "search=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ -z "${BEFORE}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"
             echo "search=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # pipefail + grep -q 조기종료(Broken pipe) 시 app=false 가 되는 버그 방지
@@ -68,7 +73,11 @@ jobs:
           if git diff --name-only "$BEFORE" HEAD -- WebServer/MSABlog/backend/search-service | grep -q .; then
             search=true
           fi
+          if git diff --name-only "$BEFORE" HEAD -- WebServer/MSABlog/frontend | grep -q .; then
+            frontend=true
+          fi
           echo "search=${search}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${frontend}" >> "$GITHUB_OUTPUT"
 
       - name: 배포 태그
         id: tag
@@ -101,6 +110,8 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
           NEXT_PUBLIC_SITE_URL: https://minkowskim.com
           NEXT_PUBLIC_API_URL: https://minkowskim.com
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           export IMAGE_PREFIX="$(echo "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]')"
           bash scripts/ci-build-msa.sh
@@ -122,6 +133,15 @@ jobs:
           NEXT_PUBLIC_API_URL: https://minkowskim.com
         run: bash scripts/local-build-msa.sh search
 
+      - name: 프론트 이미지를 노드에 빌드
+        if: needs.prepare.outputs.frontend == 'true'
+        env:
+          IMAGE_TAG: latest
+          IMAGE_PREFIX: ghcr.io/minkyeom/onpremise
+          NEXT_PUBLIC_SITE_URL: https://minkowskim.com
+          NEXT_PUBLIC_API_URL: https://minkowskim.com
+        run: bash scripts/local-build-msa.sh frontend
+
       - name: 클러스터에 적용
         env:
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
@@ -133,3 +153,9 @@ jobs:
         run: |
           kubectl -n msa-blog rollout restart deployment/search-service
           kubectl -n msa-blog rollout status deployment/search-service --timeout=600s
+
+      - name: 프론트 파드 재시작
+        if: needs.prepare.outputs.frontend == 'true'
+        run: |
+          kubectl -n msa-blog rollout restart deployment/frontend
+          kubectl -n msa-blog rollout status deployment/frontend --timeout=180s
