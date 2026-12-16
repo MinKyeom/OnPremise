@@ -271,6 +271,16 @@ html.archive-entered .archive-gate:not(.is-turning) {
   color: #f6efe6;
 }
 
+.tone-olive {
+  background: linear-gradient(90deg, #3d3820 0 8%, #6a6040 8% 100%);
+  color: #f6f1e4;
+}
+
+.tone-slate {
+  background: linear-gradient(90deg, #2a333c 0 8%, #3e4a57 8% 100%);
+  color: #f4efe6;
+}
+
 .archive-gate.is-light .archive-gate__veil {
   background:
     radial-gradient(ellipse at 50% 36%, rgba(0, 0, 0, 0.04), transparent 56%),
@@ -387,11 +397,13 @@ html.archive-entered .archive-gate:not(.is-turning) {
   animation: archive-turn-fade 0.28s ease forwards;
 }
 
-.archive-gate.is-light .archive-turn__veil {
+.archive-gate.is-light .archive-turn__veil,
+.archive-turn.is-light .archive-turn__veil {
   background: rgba(255, 255, 255, 0.84);
 }
 
-.archive-gate.is-dark .archive-turn__veil {
+.archive-gate.is-dark .archive-turn__veil,
+.archive-turn.is-dark .archive-turn__veil {
   background: rgba(0, 0, 0, 0.84);
 }
 
@@ -430,14 +442,33 @@ html.archive-entered .archive-gate:not(.is-turning) {
 .archive-turn__leaf {
   background:
     linear-gradient(90deg, rgba(88, 68, 40, 0.16), transparent 12%),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 22px,
-      rgba(88, 68, 40, 0.16) 22px 23px
-    ),
     #fbf6ec;
   border-radius: 0 6px 6px 0;
   box-shadow: 8px 14px 22px rgba(0, 0, 0, 0.14);
+}
+
+.archive-turn__writing {
+  position: absolute;
+  top: 36px;
+  right: 18px;
+  bottom: 28px;
+  left: 28px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  color: #3a2a1c;
+  font-family: var(--font-caveat), "Segoe Script", "Brush Script MT", cursive;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.archive-turn__writing span:nth-child(4) {
+  margin-top: 12px;
 }
 
 .archive-turn__leaf {

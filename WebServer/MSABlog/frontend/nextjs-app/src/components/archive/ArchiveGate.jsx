@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../../providers/ThemeProvider";
 import { ARCHIVE_KEY } from "./archiveEntry";
+import { BookLeaves, pickPageCopies } from "./BookLeaves";
 import "./ArchiveGate.css";
 
 const BOOKS = [
@@ -57,6 +58,7 @@ export default function ArchiveGate() {
   const [open, setOpen] = useState(true);
   const [selected, setSelected] = useState(null);
   const [turning, setTurning] = useState(null);
+  const [pageCopies, setPageCopies] = useState(null);
   const [noteBox, setNoteBox] = useState(null);
   const pulledBeforePress = useRef(false);
   const turningLock = useRef(false);
@@ -181,6 +183,7 @@ export default function ArchiveGate() {
       go();
       return;
     }
+    setPageCopies(pickPageCopies(4));
     setTurning(BOOKS.indexOf(item));
     enterTimer.current = window.setTimeout(go, TURN_MS);
   };
@@ -281,10 +284,7 @@ export default function ArchiveGate() {
         <div className="archive-turn" aria-hidden="true">
           <div className="archive-turn__veil" />
           <div className="archive-turn__book">
-            <div className="archive-turn__back" />
-            <div className="archive-turn__leaf archive-turn__leaf--3" />
-            <div className="archive-turn__leaf archive-turn__leaf--2" />
-            <div className="archive-turn__leaf archive-turn__leaf--1" />
+            {pageCopies && <BookLeaves copies={pageCopies} />}
             <div className={`archive-turn__cover tone-${turningBook.tone}`}>
               <span className="archive-turn__index">{turningBook.index}</span>
               <span className="archive-turn__title">{turningBook.title}</span>

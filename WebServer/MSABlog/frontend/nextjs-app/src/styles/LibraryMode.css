@@ -30,7 +30,7 @@ html.reading-library .library-row {
   gap: 18px;
   min-height: 0;
   margin: 0;
-  padding: 42px 12px 0;
+  padding: 72px 12px 16px !important;
   overflow-x: auto;
   scrollbar-width: auto;
   scrollbar-color: #111111 #e4e4e4;
@@ -44,8 +44,8 @@ html.reading-library .related-posts ul {
   align-items: flex-end;
   justify-content: center;
   gap: 18px;
-  margin: 0;
-  padding: 42px 18px 0;
+  margin: 0 !important;
+  padding: 72px 18px 16px !important;
   list-style: none;
   overflow-x: auto;
   scrollbar-width: auto;
@@ -129,11 +129,13 @@ html.reading-library .post-card.post-card--feed,
 html.reading-library .search-result-card,
 html.reading-library .related-posts a {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  box-sizing: border-box;
   width: 76px;
   height: 236px;
-  padding: 18px 8px 14px;
+  padding: 108px 8px 18px !important;
+  overflow: hidden;
   border: 0;
   border-radius: 3px 5px 1px 1px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
@@ -146,6 +148,7 @@ html.reading-library .post-card.post-card--feed:hover,
 html.reading-library body.dark-mode .post-card.post-card--feed:hover,
 html.reading-library .search-result-card:hover,
 html.reading-library .related-posts a:hover {
+  z-index: 3;
   transform: translateY(-24px) rotate(-3deg);
   border: 0;
   box-shadow: 10px 18px 22px rgba(0, 0, 0, 0.28);
@@ -153,18 +156,23 @@ html.reading-library .related-posts a:hover {
 
 html.reading-library .post-card__body {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   width: 100%;
   height: 100%;
+  min-height: 0;
   padding: 0;
 }
 
 html.reading-library .post-card__title,
 html.reading-library .search-result-card__title {
   display: block;
-  margin: 0;
+  align-self: flex-start;
+  box-sizing: border-box;
+  width: auto;
+  height: 100%;
   max-height: 100%;
+  margin: 0;
   overflow: hidden;
   color: inherit;
   font-family: var(--font-myeongjo), "Nanum Myeongjo", serif;
@@ -195,7 +203,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 1),
 html.reading-library .search-results-list > li:nth-child(6n + 1) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 1) a {
   background: linear-gradient(90deg, #d9cbb4 0 8%, #f3ead7 8% 100%);
-  color: #3a2e22;
+  color: #3a2e22 !important;
 }
 
 html.reading-library .post-list > .post-card:nth-child(6n + 2),
@@ -203,7 +211,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 2),
 html.reading-library .search-results-list > li:nth-child(6n + 2) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 2) a {
   background: linear-gradient(90deg, #16243c 0 8%, #243e66 8% 100%);
-  color: #f4efe4;
+  color: #f4efe4 !important;
 }
 
 html.reading-library .post-list > .post-card:nth-child(6n + 3),
@@ -211,7 +219,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 3),
 html.reading-library .search-results-list > li:nth-child(6n + 3) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 3) a {
   background: linear-gradient(90deg, #14261f 0 8%, #234237 8% 100%);
-  color: #f3eee2;
+  color: #f3eee2 !important;
 }
 
 html.reading-library .post-list > .post-card:nth-child(6n + 4),
@@ -219,7 +227,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 4),
 html.reading-library .search-results-list > li:nth-child(6n + 4) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 4) a {
   background: linear-gradient(90deg, #4a1d28 0 8%, #7a3142 8% 100%);
-  color: #f6efe6;
+  color: #f6efe6 !important;
 }
 
 html.reading-library .post-list > .post-card:nth-child(6n + 5),
@@ -227,7 +235,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 5),
 html.reading-library .search-results-list > li:nth-child(6n + 5) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 5) a {
   background: linear-gradient(90deg, #3d3820 0 8%, #6a6040 8% 100%);
-  color: #f6f1e4;
+  color: #f6f1e4 !important;
 }
 
 html.reading-library .post-list > .post-card:nth-child(6n + 6),
@@ -235,7 +243,7 @@ html.reading-library .post-grid > .post-card:nth-child(6n + 6),
 html.reading-library .search-results-list > li:nth-child(6n + 6) .search-result-card,
 html.reading-library .related-posts li:nth-child(6n + 6) a {
   background: linear-gradient(90deg, #2a333c 0 8%, #3e4a57 8% 100%);
-  color: #f4efe6;
+  color: #f4efe6 !important;
 }
 
 html.reading-library .search-page.library-shelf {
@@ -244,6 +252,14 @@ html.reading-library .search-page.library-shelf {
 
 html.reading-library .post-detail-container {
   max-width: min(860px, 100%);
+}
+
+html.reading-library .post-detail-container,
+html.reading-library .post-detail-container > article,
+html.reading-library .related-posts,
+html.reading-library .search-page,
+html.reading-library .library-shelf {
+  overflow: visible;
 }
 
 html.reading-library .post-detail-container > article {
@@ -363,7 +379,7 @@ html.reading-library body.dark-mode .related-posts ul::-webkit-scrollbar-thumb {
   html.reading-library .related-posts ul {
     justify-content: flex-start;
     gap: 14px;
-    padding: 36px 8px 0;
+    padding: 64px 8px 12px !important;
   }
 
   html.reading-library .post-card,
@@ -374,6 +390,12 @@ html.reading-library body.dark-mode .related-posts ul::-webkit-scrollbar-thumb {
     flex-basis: 68px;
     width: 68px;
     height: 210px;
+  }
+
+  html.reading-library .post-card.post-card--feed,
+  html.reading-library .search-result-card,
+  html.reading-library .related-posts a {
+    padding-top: 92px !important;
   }
 }
 

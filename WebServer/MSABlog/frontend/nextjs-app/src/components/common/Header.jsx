@@ -9,7 +9,6 @@ import { useToast } from "../../hooks/useToast";
 import Sidebar from "./Sidebar";
 import { sealArchiveEntered } from "../archive/archiveEntry";
 import HeaderThemeToggle from "./HeaderThemeToggle";
-import ReadingModeToggle from "./ReadingModeToggle";
 import SearchBar from "../Search/SearchBar";
 import "../../styles/Header.css";
 
@@ -169,7 +168,6 @@ export default function Header() {
               </button>
             </div>
 
-            <ReadingModeToggle />
             <HeaderThemeToggle />
 
             <nav className="header-auth-nav">

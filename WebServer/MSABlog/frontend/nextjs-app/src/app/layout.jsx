@@ -10,6 +10,8 @@ import Header from "../components/common/Header";
 import VisitorStats from "../components/common/VisitorStats";
 
 import ChatbotWrapper from "../components/Chatbot/ChatbotWrapper";
+import ReadingModeToggle from "../components/common/ReadingModeToggle";
+import LibraryHomeTurn from "../components/archive/LibraryHomeTurn";
 import InkTrail from "../components/common/InkTrail";
 import OAuthCallbackHandler from "../components/Auth/OAuthCallbackHandler";
 // 전역 스타일 임포트
@@ -137,6 +139,8 @@ export default function RootLayout({ children }) {
             <Header />
             <main className="main-content-container">{children}</main>
             <ChatbotWrapper /> {/* 챗봇 플로팅 버튼/팝업 */}
+            <ReadingModeToggle />
+            <LibraryHomeTurn />
             <footer className="main-footer">
               <div className="main-footer__sns">
                 <a href="https://github.com/minkyeom" target="_blank" rel="noopener noreferrer" className="main-footer__link main-footer__github" aria-label="GitHub (MinKyeom)">

@@ -173,13 +173,18 @@ body.dark-mode .session-expiry-banner__extend {
 }
 
 .reading-mode-toggle {
+  position: fixed;
+  right: 60px;
+  bottom: 100px;
+  z-index: 1250;
   display: inline-flex;
   align-items: center;
   height: 28px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   overflow: hidden;
-  flex-shrink: 0;
+  background: var(--color-primary);
+  transform: translateX(50%);
 }
 
 .reading-mode-toggle button {
@@ -197,6 +202,11 @@ body.dark-mode .session-expiry-banner__extend {
 .reading-mode-toggle button[aria-pressed="true"] {
   background: var(--color-text-main);
   color: var(--color-primary);
+}
+
+body.archive-open .reading-mode-toggle,
+body.chatbot-open .reading-mode-toggle {
+  pointer-events: none;
 }
 
 body.archive-open .reading-mode-toggle {
