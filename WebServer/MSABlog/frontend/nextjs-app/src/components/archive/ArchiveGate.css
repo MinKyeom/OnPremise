@@ -143,6 +143,7 @@ html.archive-entered .archive-gate:not(.is-turning) {
   border: 0;
   border-radius: 3px 4px 1px 1px;
   cursor: pointer;
+  isolation: isolate;
   scroll-snap-align: center;
   transform-origin: 50% 100%;
   transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.38s ease;
@@ -207,6 +208,139 @@ html.archive-entered .archive-gate:not(.is-turning) {
 
 .archive-book.is-pulled .archive-book__pages {
   opacity: 1;
+  right: -11px;
+  width: 12px;
+}
+
+.archive-book::before,
+.archive-book::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.archive-book::before {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(92, 48, 28, 0.7) 0 2.2%, transparent 2.2% 96%, rgba(12, 8, 6, 0.55) 96%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 16%, rgba(255, 255, 255, 0.16) 48%, transparent 72%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(90deg, transparent 0 86%, #f6f0e4 86% 92%, #cbbfa8 92% 100%);
+}
+
+.archive-book::after {
+  left: 16%;
+  right: 22%;
+  top: 10%;
+  height: 2px;
+  background: rgba(201, 164, 92, 0.9);
+  box-shadow: 0 14px 0 rgba(201, 164, 92, 0.75);
+}
+
+.archive-book.spine-folio {
+  flex-basis: clamp(104px, 11vw, 136px);
+  width: clamp(104px, 11vw, 136px);
+  height: clamp(336px, 50vh, 472px);
+  border-radius: 2px 3px 1px 1px;
+}
+
+.archive-book.spine-folio::before {
+  background:
+    linear-gradient(180deg, #6e2424 0 3%, transparent 3% 94%, #6e2424 94%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 18%, rgba(255, 255, 255, 0.2) 50%, transparent 74%, rgba(0, 0, 0, 0.16)),
+    linear-gradient(90deg, transparent 0 88%, #f7f1e6 88% 94%, #d5c7b0 94% 100%);
+}
+
+.archive-book.spine-folio::after {
+  top: 12%;
+  background: rgba(122, 36, 36, 0.8);
+  box-shadow: 0 12px 0 rgba(122, 36, 36, 0.65);
+}
+
+.archive-book.spine-slim {
+  flex-basis: clamp(62px, 6.4vw, 78px);
+  width: clamp(62px, 6.4vw, 78px);
+  height: clamp(292px, 43vh, 410px);
+  border-radius: 1px;
+}
+
+.archive-book.spine-slim::before {
+  background:
+    linear-gradient(180deg,
+      transparent 0 8%,
+      rgba(201, 164, 92, 0.95) 8% 8.8%,
+      transparent 8.8% 13%,
+      rgba(201, 164, 92, 0.8) 13% 13.6%,
+      transparent 13.6% 86%,
+      rgba(201, 164, 92, 0.8) 86% 86.6%,
+      transparent 86.6% 91%,
+      rgba(201, 164, 92, 0.95) 91% 91.8%,
+      transparent 91.8%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 20%, rgba(255, 255, 255, 0.12) 48%, transparent 70%, rgba(0, 0, 0, 0.24)),
+    linear-gradient(90deg, transparent 0 82%, #f6f0e4 82% 90%, #cbbfa8 90% 100%);
+}
+
+.archive-book.spine-slim::after {
+  display: none;
+}
+
+.archive-book.spine-round {
+  flex-basis: clamp(90px, 9vw, 112px);
+  width: clamp(90px, 9vw, 112px);
+  height: clamp(308px, 46vh, 440px);
+  border-radius: 46px 46px 2px 2px / 22px 22px 2px 2px;
+}
+
+.archive-book.spine-round::before {
+  box-shadow: inset 0 14px 0 rgba(212, 175, 110, 0.55), inset 0 -6px 0 rgba(20, 12, 8, 0.5);
+}
+
+.archive-book.spine-round::after {
+  top: 18%;
+  height: 1px;
+  box-shadow: none;
+}
+
+.archive-book.spine-ribs {
+  flex-basis: clamp(86px, 8.6vw, 108px);
+  width: clamp(86px, 8.6vw, 108px);
+  height: clamp(324px, 49vh, 456px);
+}
+
+.archive-book.spine-ribs::before {
+  background:
+    linear-gradient(180deg,
+      transparent 0 7%,
+      rgba(201, 164, 92, 0.95) 7% 8.4%,
+      transparent 8.4% 12%,
+      rgba(201, 164, 92, 0.9) 12% 13.4%,
+      transparent 13.4% 84%,
+      rgba(201, 164, 92, 0.9) 84% 85.4%,
+      transparent 85.4% 89%,
+      rgba(201, 164, 92, 0.95) 89% 90.4%,
+      transparent 90.4%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 14%, rgba(255, 255, 255, 0.14) 46%, transparent 70%, rgba(0, 0, 0, 0.22)),
+    linear-gradient(90deg, transparent 0 86%, #f6f0e4 86% 92%, #cbbfa8 92% 100%);
+}
+
+.archive-book.spine-ribs::after {
+  display: none;
+}
+
+.archive-book.spine-panel {
+  flex-basis: clamp(96px, 10vw, 124px);
+  width: clamp(96px, 10vw, 124px);
+  height: clamp(348px, 51vh, 480px);
+  border-radius: 3px 8px 2px 2px;
+}
+
+.archive-book.spine-panel::after {
+  top: 14%;
+  height: 16%;
+  border: 1px solid rgba(232, 208, 154, 0.75);
+  background: transparent;
+  box-shadow: inset 0 0 0 3px rgba(90, 24, 32, 0.25);
 }
 
 .archive-note {
@@ -564,6 +698,36 @@ html.archive-entered .archive-gate:not(.is-turning) {
     flex-basis: 78px;
     width: 78px;
     height: 280px;
+  }
+
+  .archive-book.spine-folio {
+    flex-basis: 92px;
+    width: 92px;
+    height: 304px;
+  }
+
+  .archive-book.spine-slim {
+    flex-basis: 58px;
+    width: 58px;
+    height: 252px;
+  }
+
+  .archive-book.spine-round {
+    flex-basis: 80px;
+    width: 80px;
+    height: 268px;
+  }
+
+  .archive-book.spine-ribs {
+    flex-basis: 74px;
+    width: 74px;
+    height: 292px;
+  }
+
+  .archive-book.spine-panel {
+    flex-basis: 86px;
+    width: 86px;
+    height: 310px;
   }
 
   .archive-plank {

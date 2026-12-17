@@ -6,6 +6,7 @@ import Comments from "../../../components/Comments/Comments";
 import MarkdownRenderer from "../../../components/MarkdownRenderer";
 import PostActions from "./PostActions";
 import RelatedPosts from "../../../components/Post/RelatedPosts";
+import ReadingProgress from "../../../components/Post/ReadingProgress";
 import TableOfContents from "../../../components/Post/TableOfContents";
 import "../../../styles/globals.css";
 import { notFound } from "next/navigation";
@@ -148,6 +149,7 @@ export default async function PostDetailPage({ params }) {
 
   return (
     <div className="post-detail-container">
+      <ReadingProgress />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

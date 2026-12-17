@@ -128,6 +128,7 @@ html.reading-library .related-posts li {
 html.reading-library .post-card.post-card--feed,
 html.reading-library .search-result-card,
 html.reading-library .related-posts a {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -140,6 +141,7 @@ html.reading-library .related-posts a {
   border-radius: 3px 5px 1px 1px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
   text-decoration: none;
+  isolation: isolate;
   transform-origin: 50% 100%;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
 }
@@ -244,6 +246,165 @@ html.reading-library .search-results-list > li:nth-child(6n + 6) .search-result-
 html.reading-library .related-posts li:nth-child(6n + 6) a {
   background: linear-gradient(90deg, #2a333c 0 8%, #3e4a57 8% 100%);
   color: #f4efe6 !important;
+}
+
+html.reading-library .post-card.post-card--feed::before,
+html.reading-library .search-result-card::before,
+html.reading-library .related-posts a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(74, 38, 24, 0.72) 0 3.2%, transparent 3.2% 95%, rgba(12, 8, 6, 0.55) 95%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent 16% 76%, rgba(0, 0, 0, 0.18)),
+    linear-gradient(90deg, transparent 0 86%, #f6f0e4 86% 93%, #cbbfa8 93%);
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 1),
+html.reading-library .post-grid > .post-card:nth-child(6n + 1),
+html.reading-library .search-results-list > li:nth-child(6n + 1),
+html.reading-library .search-results-list > li:nth-child(6n + 1) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 1),
+html.reading-library .related-posts li:nth-child(6n + 1) a {
+  flex-basis: 90px;
+  width: 90px;
+  height: 254px;
+  border-radius: 2px 4px 1px 1px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 2),
+html.reading-library .post-grid > .post-card:nth-child(6n + 2),
+html.reading-library .search-results-list > li:nth-child(6n + 2),
+html.reading-library .search-results-list > li:nth-child(6n + 2) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 2),
+html.reading-library .related-posts li:nth-child(6n + 2) a {
+  flex-basis: 58px;
+  width: 58px;
+  height: 214px;
+  border-radius: 1px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 2)::before,
+html.reading-library .post-grid > .post-card:nth-child(6n + 2)::before,
+html.reading-library .search-results-list > li:nth-child(6n + 2) .search-result-card::before,
+html.reading-library .related-posts li:nth-child(6n + 2) a::before {
+  background:
+    linear-gradient(180deg,
+      transparent 0 9%,
+      rgba(214, 180, 106, 0.95) 9% 10%,
+      transparent 10% 16%,
+      rgba(214, 180, 106, 0.8) 16% 16.8%,
+      transparent 16.8% 82%,
+      rgba(214, 180, 106, 0.8) 82% 82.8%,
+      transparent 82.8% 88%,
+      rgba(214, 180, 106, 0.95) 88% 89%,
+      transparent 89%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 22%, rgba(255, 255, 255, 0.12) 50%, transparent 72%, rgba(0, 0, 0, 0.22)),
+    linear-gradient(90deg, transparent 0 80%, #f6f0e4 80% 89%, #cbbfa8 89%);
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 2),
+html.reading-library .post-grid > .post-card:nth-child(6n + 2),
+html.reading-library .search-results-list > li:nth-child(6n + 2) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 2) a {
+  padding-top: 78px !important;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 3),
+html.reading-library .post-grid > .post-card:nth-child(6n + 3),
+html.reading-library .search-results-list > li:nth-child(6n + 3),
+html.reading-library .search-results-list > li:nth-child(6n + 3) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 3),
+html.reading-library .related-posts li:nth-child(6n + 3) a {
+  flex-basis: 74px;
+  width: 74px;
+  height: 236px;
+  border-radius: 22px 22px 2px 2px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 3)::before,
+html.reading-library .post-grid > .post-card:nth-child(6n + 3)::before,
+html.reading-library .search-results-list > li:nth-child(6n + 3) .search-result-card::before,
+html.reading-library .related-posts li:nth-child(6n + 3) a::before {
+  background:
+    linear-gradient(180deg, rgba(212, 175, 110, 0.75) 0 7%, transparent 7% 94%, rgba(12, 8, 6, 0.5) 94%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 20% 74%, rgba(0, 0, 0, 0.16)),
+    linear-gradient(90deg, transparent 0 86%, #f6f0e4 86% 93%, #cbbfa8 93%);
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 4),
+html.reading-library .post-grid > .post-card:nth-child(6n + 4),
+html.reading-library .search-results-list > li:nth-child(6n + 4),
+html.reading-library .search-results-list > li:nth-child(6n + 4) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 4),
+html.reading-library .related-posts li:nth-child(6n + 4) a {
+  flex-basis: 68px;
+  width: 68px;
+  height: 268px;
+  border-radius: 2px 3px 1px 1px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 4)::before,
+html.reading-library .post-grid > .post-card:nth-child(6n + 4)::before,
+html.reading-library .search-results-list > li:nth-child(6n + 4) .search-result-card::before,
+html.reading-library .related-posts li:nth-child(6n + 4) a::before {
+  background:
+    linear-gradient(180deg,
+      transparent 0 7%,
+      rgba(232, 204, 146, 0.95) 7% 8.2%,
+      transparent 8.2% 12%,
+      rgba(232, 204, 146, 0.85) 12% 13.2%,
+      transparent 13.2% 84%,
+      rgba(232, 204, 146, 0.85) 84% 85.2%,
+      transparent 85.2% 89%,
+      rgba(232, 204, 146, 0.95) 89% 90.2%,
+      transparent 90.2%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 16%, rgba(255, 255, 255, 0.12) 48%, transparent 72%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(90deg, transparent 0 84%, #f6f0e4 84% 92%, #cbbfa8 92%);
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 5),
+html.reading-library .post-grid > .post-card:nth-child(6n + 5),
+html.reading-library .search-results-list > li:nth-child(6n + 5),
+html.reading-library .search-results-list > li:nth-child(6n + 5) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 5),
+html.reading-library .related-posts li:nth-child(6n + 5) a {
+  flex-basis: 98px;
+  width: 98px;
+  height: 208px;
+  border-radius: 3px 6px 2px 2px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 5),
+html.reading-library .post-grid > .post-card:nth-child(6n + 5),
+html.reading-library .search-results-list > li:nth-child(6n + 5) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 5) a {
+  padding-top: 64px !important;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 6),
+html.reading-library .post-grid > .post-card:nth-child(6n + 6),
+html.reading-library .search-results-list > li:nth-child(6n + 6),
+html.reading-library .search-results-list > li:nth-child(6n + 6) .search-result-card,
+html.reading-library .related-posts li:nth-child(6n + 6),
+html.reading-library .related-posts li:nth-child(6n + 6) a {
+  flex-basis: 76px;
+  width: 76px;
+  height: 242px;
+  border-radius: 2px 2px 1px 1px;
+}
+
+html.reading-library .post-list > .post-card:nth-child(6n + 6)::before,
+html.reading-library .post-grid > .post-card:nth-child(6n + 6)::before,
+html.reading-library .search-results-list > li:nth-child(6n + 6) .search-result-card::before,
+html.reading-library .related-posts li:nth-child(6n + 6) a::before {
+  background:
+    linear-gradient(180deg, #8d6b3a 0 4%, transparent 4% 93%, #8d6b3a 93%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 18% 74%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(90deg, transparent 0 86%, #f6f0e4 86% 93%, #cbbfa8 93%);
 }
 
 html.reading-library .search-page.library-shelf {
@@ -395,7 +556,69 @@ html.reading-library body.dark-mode .related-posts ul::-webkit-scrollbar-thumb {
   html.reading-library .post-card.post-card--feed,
   html.reading-library .search-result-card,
   html.reading-library .related-posts a {
-    padding-top: 92px !important;
+    padding-top: 84px !important;
+  }
+
+  html.reading-library .post-list > .post-card:nth-child(6n + 1),
+  html.reading-library .post-grid > .post-card:nth-child(6n + 1),
+  html.reading-library .search-results-list > li:nth-child(6n + 1),
+  html.reading-library .search-results-list > li:nth-child(6n + 1) .search-result-card,
+  html.reading-library .related-posts li:nth-child(6n + 1),
+  html.reading-library .related-posts li:nth-child(6n + 1) a {
+    flex-basis: 76px;
+    width: 76px;
+    height: 224px;
+  }
+
+  html.reading-library .post-list > .post-card:nth-child(6n + 2),
+  html.reading-library .post-grid > .post-card:nth-child(6n + 2),
+  html.reading-library .search-results-list > li:nth-child(6n + 2),
+  html.reading-library .search-results-list > li:nth-child(6n + 2) .search-result-card,
+  html.reading-library .related-posts li:nth-child(6n + 2),
+  html.reading-library .related-posts li:nth-child(6n + 2) a {
+    flex-basis: 52px;
+    width: 52px;
+    height: 190px;
+    padding-top: 64px !important;
+  }
+
+  html.reading-library .post-list > .post-card:nth-child(6n + 4),
+  html.reading-library .post-grid > .post-card:nth-child(6n + 4),
+  html.reading-library .search-results-list > li:nth-child(6n + 4),
+  html.reading-library .search-results-list > li:nth-child(6n + 4) .search-result-card,
+  html.reading-library .related-posts li:nth-child(6n + 4),
+  html.reading-library .related-posts li:nth-child(6n + 4) a {
+    flex-basis: 60px;
+    width: 60px;
+    height: 232px;
+  }
+
+  html.reading-library .post-list > .post-card:nth-child(6n + 5),
+  html.reading-library .post-grid > .post-card:nth-child(6n + 5),
+  html.reading-library .search-results-list > li:nth-child(6n + 5),
+  html.reading-library .search-results-list > li:nth-child(6n + 5) .search-result-card,
+  html.reading-library .related-posts li:nth-child(6n + 5),
+  html.reading-library .related-posts li:nth-child(6n + 5) a {
+    flex-basis: 84px;
+    width: 84px;
+    height: 184px;
+    padding-top: 56px !important;
+  }
+
+  html.reading-library .related-posts li,
+  html.reading-library .related-posts li:nth-child(n),
+  html.reading-library .related-posts li:nth-child(n) a {
+    flex-basis: 64px;
+    width: 64px;
+    height: 196px;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-self: flex-end;
+  }
+
+  html.reading-library .related-posts li:nth-child(n) a {
+    box-sizing: border-box;
+    padding: 72px 6px 14px !important;
   }
 }
 

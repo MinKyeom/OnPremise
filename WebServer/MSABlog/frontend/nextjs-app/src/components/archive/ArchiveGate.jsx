@@ -15,6 +15,7 @@ const BOOKS = [
     href: "/",
     enterHome: true,
     tone: "cream",
+    cut: "folio",
     blurb: "처음 들어오는 화면입니다. 최근 글이 모여 있습니다.",
   },
   {
@@ -22,6 +23,7 @@ const BOOKS = [
     title: "All Posts",
     href: "/post",
     tone: "navy",
+    cut: "slim",
     blurb: "블로그에 올린 글을 모두 볼 수 있습니다.",
   },
   {
@@ -29,6 +31,7 @@ const BOOKS = [
     title: "About me",
     href: "/about",
     tone: "black",
+    cut: "round",
     blurb: "이 블로그를 쓰는 사람을 소개합니다.",
   },
   {
@@ -36,6 +39,7 @@ const BOOKS = [
     title: "CS Notes",
     href: "/cs",
     tone: "green",
+    cut: "ribs",
     blurb: "면접과 실무에 쓰는 CS 개념을 짧게 정리했습니다.",
   },
   {
@@ -43,6 +47,7 @@ const BOOKS = [
     title: "System Structure",
     href: "/structure",
     tone: "burgundy",
+    cut: "panel",
     blurb: "이 사이트가 어떻게 이루어져 있는지 보여 줍니다.",
   },
 ];
@@ -236,7 +241,7 @@ export default function ArchiveGate() {
                     ref={(node) => {
                       bookRefs.current[index] = node;
                     }}
-                    className={`archive-book tone-${item.tone}${pulled ? " is-pulled" : ""}`}
+                    className={`archive-book tone-${item.tone} spine-${item.cut}${pulled ? " is-pulled" : ""}`}
                     aria-describedby={pulled ? "archive-book-note" : undefined}
                     aria-label={`${item.title} 책 뽑기`}
                     onPointerEnter={(event) => {
